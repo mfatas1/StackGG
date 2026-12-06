@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { Pause, Play, Share2, X, Link2, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import type { WrappedData } from "@crewstats/stats";
 import { champSplash } from "@/lib/format";
@@ -36,7 +36,6 @@ export function WrappedStory({
   meIndex?: number;
 }) {
   const router = useRouter();
-  const reduce = useReducedMotion();
   const slides = useMemo(() => buildSlides(data, stack, slug, year), [data, stack, slug, year]);
   const [i, setI] = useState(0);
   const [card, setCard] = useState(meIndex);
@@ -234,9 +233,9 @@ export function WrappedStory({
                 <motion.div
                   key={slide.id}
                   className="absolute inset-0"
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.04 }}
+                  initial={{ opacity: 0, scale: 1.04 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
                   transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                 >
                   {slide.render(ctx)}

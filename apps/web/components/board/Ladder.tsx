@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { Crown, ArrowUp, ArrowDown } from "lucide-react";
 import type { LeaderboardEntry, QueueSlug } from "@crewstats/shared";
 import type { PlayerTag } from "@crewstats/stats";
@@ -34,7 +34,6 @@ export function Ladder({
   tags?: Record<string, PlayerTag[]>;
 }) {
   const isArena = queue === "arena";
-  const reduce = useReducedMotion();
   const [sort, setSort] = useState<{ key: SortKey; dir: Dir }>(() => defaultSort(queue));
   const [tip, setTip] = useState<{ items: PlayerTag[]; x: number; y: number } | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -65,7 +64,7 @@ export function Ladder({
           return (
             <motion.div
               key={e.identity.puuid}
-              layout={!reduce}
+              layout
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               role="row"
               className={`notch notch-sm grid ${COLS} items-center gap-3 border px-3 py-2.5 transition-colors ${

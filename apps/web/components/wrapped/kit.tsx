@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { champSplash, champIcon, profileIcon } from "@/lib/format";
 
 /*
@@ -28,17 +28,9 @@ export const ExportingCtx = createContext(false);
 /** The season year, for the footer stamp on every slide. */
 export const YearCtx = createContext(new Date().getUTCFullYear());
 
-/**
- * No animation when exporting or when the user prefers reduced motion. The motion
- * preference is only read after mount: the server can't know it, so reading it during
- * hydration would leave the server's opacity-0 markup stuck on screen.
- */
+/** No animation while a slide is being exported as an image. Everyone else gets the same motion. */
 function useCalm() {
-  const reduce = useReducedMotion();
-  const exporting = useContext(ExportingCtx);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  return exporting || (mounted && !!reduce);
+  return useContext(ExportingCtx);
 }
 
 /** Fades/slides a block in; `i` staggers siblings. */

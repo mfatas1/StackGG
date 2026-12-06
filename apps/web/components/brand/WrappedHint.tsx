@@ -41,7 +41,7 @@ export function WrappedHint({ slug, stack, year }: { slug: string; stack: string
     <div
       role="dialog"
       aria-label={`${year} Wrapped is here`}
-      className={`fixed inset-x-4 bottom-4 z-50 transition-all duration-300 ease-out motion-reduce:transition-none sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[23rem] ${
+      className={`fixed inset-x-4 bottom-4 z-50 transition-all duration-300 ease-out sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[23rem] ${
         shown ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
       }`}
     >

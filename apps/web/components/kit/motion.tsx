@@ -1,7 +1,7 @@
 "use client";
 import { createElement, useEffect, useRef, useState } from "react";
 
-/** Mono count-up on first view; final value immediately under reduced-motion. */
+/** Mono count-up on first view. */
 export function CountUp({
   value,
   decimals = 0,
@@ -23,7 +23,6 @@ export function CountUp({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setDisplay(value);
     const io = new IntersectionObserver(
       (es) => {
         if (!es[0]?.isIntersecting || ran.current) return;
@@ -69,7 +68,6 @@ export function Reveal({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     el.style.opacity = "0";
     el.style.transform = "translateY(18px)";
     el.style.transition = `opacity 0.6s cubic-bezier(0.16,1,0.3,1) ${delay}ms, transform 0.6s cubic-bezier(0.16,1,0.3,1) ${delay}ms`;
