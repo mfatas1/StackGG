@@ -39,13 +39,16 @@ export function RefreshButton({ slug }: { slug: string }) {
     setMsg(null);
     try {
       const res = await fetch(`/api/crews/${slug}/refresh`, { method: "POST" });
-      const data = (await res.json().catch(() => ({}))) as { newGames?: number; failedMembers?: number; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { newGames?: number; failedMembers?: number; seasonQueued?: number; error?: string };
       if (!res.ok) {
         setMsg({ text: data.error ?? "Refresh failed.", tone: "err" });
       } else {
         const games = data.newGames ? `+${data.newGames} new game${data.newGames === 1 ? "" : "s"}` : "Up to date";
         const failed = data.failedMembers ? ` · ${data.failedMembers} player${data.failedMembers === 1 ? "" : "s"} couldn't update` : "";
-        setMsg({ text: `${games} · ranks updated${failed}`, tone: data.failedMembers ? "err" : "ok" });
+        const season = data.seasonQueued
+          ? ` · pulling ${data.seasonQueued === 1 ? "1 player's" : `${data.seasonQueued} players'`} older games in the background`
+          : "";
+        setMsg({ text: `${games} · ranks updated${season}${failed}`, tone: data.failedMembers ? "err" : "ok" });
         router.refresh();
       }
     } catch {

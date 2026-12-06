@@ -15,6 +15,29 @@ const DAY_MS = 86_400_000;
  */
 const SEASON_START = process.env.SEASON_START ?? "2026-01-08";
 
+/** Season start as epoch ms (falls back to 90 days ago if SEASON_START is malformed). */
+export function seasonStartMs(now: number = Date.now()): number {
+  const start = Date.parse(SEASON_START);
+  return Number.isNaN(start) ? now - 90 * DAY_MS : start;
+}
+
+/**
+ * Accounts whose stored history doesn't reach back to the season start, i.e. no full
+ * season pull has ever completed for them (or it covered a shorter window). Refresh
+ * uses this to queue a one-off whole-season backfill instead of an incremental one.
+ */
+export async function accountsMissingSeason(puuids: string[], db: Queryable = getPool()): Promise<string[]> {
+  if (!puuids.length) return [];
+  // A day of slack: a full pull started a few hours after midnight still counts.
+  const rows = await query<{ puuid: string }>(
+    `SELECT puuid FROM riot_accounts
+      WHERE puuid = ANY($1) AND (history_from IS NULL OR history_from > to_timestamp($2 / 1000.0) + interval '1 day')`,
+    [puuids, seasonStartMs()],
+    db,
+  );
+  return rows.map((r) => r.puuid);
+}
+
 /** Days from the season start until `now` (min 1), used as the full-backfill depth. */
 export function seasonStartDays(now: number = Date.now()): number {
   const start = Date.parse(SEASON_START);
@@ -138,6 +161,15 @@ export async function backfillMember(opts: BackfillOptions): Promise<BackfillRes
   await db.query(`UPDATE riot_accounts SET last_backfilled_at = now(), last_polled_at = now() WHERE puuid = $1`, [
     opts.puuid,
   ]);
+  // A full pull that got this far stored every game since `startTime` (a failed match
+  // fetch throws above), so history is now complete back to there. Incremental and quick
+  // pulls stop early, so they prove nothing about older games.
+  if (!opts.incremental && !quick) {
+    await db.query(
+      `UPDATE riot_accounts SET history_from = LEAST(COALESCE(history_from, 'infinity'::timestamptz), to_timestamp($2 / 1000.0)) WHERE puuid = $1`,
+      [opts.puuid, startTime],
+    );
+  }
 
   return { candidateMatchIds: allIds.length, fetched, participantsWritten };
 }

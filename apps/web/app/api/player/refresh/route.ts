@@ -4,10 +4,11 @@ import {
   refreshAccountRanks,
   backfillMember,
   seasonStartDays,
+  accountsMissingSeason,
   parseRiotId,
   RiotApiError,
 } from "@crewstats/shared";
-import { enqueueBackfill } from "@/lib/boss";
+import { enqueueBackfill, enqueueSeasonBackfill } from "@/lib/boss";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
 
 /**
@@ -63,7 +64,11 @@ export async function POST(req: Request) {
       incremental: true,
       storeRaw: true,
     });
-    return NextResponse.json({ ok: true, fetched: res.fetched });
+    // Incremental stops at already-stored games, so it can't fill an older gap. If this
+    // profile's history doesn't reach the season start, pull the whole season in the background.
+    const seasonQueued = (await accountsMissingSeason([puuid])).length > 0;
+    if (seasonQueued) await enqueueSeasonBackfill({ puuid, platform: region });
+    return NextResponse.json({ ok: true, fetched: res.fetched, seasonQueued });
   } catch (err) {
     // If the live pull dies partway (e.g. a transient Riot error), fall back to the
     // background job so the refresh still eventually catches up.

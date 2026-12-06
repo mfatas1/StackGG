@@ -1,6 +1,6 @@
 import { getPool, query, type Queryable } from "./db.js";
 import { resolveAndUpsertAccount, refreshAccountRanks } from "./accounts.js";
-import { backfillMember, seasonStartDays } from "./ingest.js";
+import { backfillMember, seasonStartDays, accountsMissingSeason } from "./ingest.js";
 import { getRiotClient, RiotApiError } from "./riot/client.js";
 
 export interface MemberRefreshResult {
@@ -15,6 +15,11 @@ export interface CrewRefreshResult {
   members: MemberRefreshResult[];
   newGames: number;
   failedMembers: number;
+  /**
+   * Members whose stored history doesn't reach the season start. An incremental refresh
+   * can't fill that gap, so the caller should queue a full-season backfill for each.
+   */
+  needsSeason: { puuid: string; region: string }[];
 }
 
 /**
@@ -90,10 +95,12 @@ export async function refreshCrew(
     }),
   );
 
+  const missing = new Set(await accountsMissingSeason([...tracked], db));
   return {
     members: results,
     newGames: results.reduce((n, r) => n + r.newGames, 0),
     failedMembers: results.filter((r) => r.errors.length > 0).length,
+    needsSeason: current.filter((c) => missing.has(c.puuid)).map((c) => ({ puuid: c.puuid, region: c.region })),
   };
 }
 

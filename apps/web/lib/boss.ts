@@ -1,6 +1,6 @@
 import "server-only";
 import PgBoss from "pg-boss";
-import { databaseUrl, JOB } from "@crewstats/shared";
+import { databaseUrl, JOB, seasonStartDays } from "@crewstats/shared";
 import type { BackfillMemberJob, PollCrewJob, ComputeWeeklySnapshotJob } from "@crewstats/shared";
 
 /**
@@ -26,10 +26,10 @@ async function getBoss(): Promise<PgBoss> {
 }
 
 /** Best-effort enqueue; never throws into the request path. */
-async function safeSend(name: string, data: unknown): Promise<void> {
+async function safeSend(name: string, data: unknown, options?: PgBoss.SendOptions): Promise<void> {
   try {
     const boss = await getBoss();
-    await boss.send(name, data as object);
+    await boss.send(name, data as object, options ?? {});
   } catch (err) {
     console.warn(`[web] enqueue ${name} failed: ${(err as Error).message}`);
   }
@@ -37,6 +37,19 @@ async function safeSend(name: string, data: unknown): Promise<void> {
 
 export function enqueueBackfill(job: BackfillMemberJob): Promise<void> {
   return safeSend(JOB.BACKFILL_MEMBER, job);
+}
+
+/**
+ * Queue a whole-season pull for an account whose stored history has gaps. Throttled to
+ * one per account per hour, so mashing Refresh can't stack up duplicate pulls (each
+ * one can be hundreds of Riot calls).
+ */
+export function enqueueSeasonBackfill(job: { puuid: string; platform: string; crewId?: string }): Promise<void> {
+  return safeSend(
+    JOB.BACKFILL_MEMBER,
+    { ...job, days: seasonStartDays(), incremental: false },
+    { singletonKey: `season:${job.puuid}`, singletonSeconds: 3600 },
+  );
 }
 export function enqueuePollCrew(job: PollCrewJob): Promise<void> {
   return safeSend(JOB.POLL_CREW, job);

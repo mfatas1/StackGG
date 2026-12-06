@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { refreshCrew } from "@crewstats/shared";
 import { getCrewBySlug } from "@/lib/crews";
-import { enqueuePollCrew } from "@/lib/boss";
+import { enqueuePollCrew, enqueueSeasonBackfill } from "@/lib/boss";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
 
 /**
@@ -31,9 +31,22 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       }
     }
 
+    // Anyone whose stored history doesn't reach the season start (e.g. their first sync
+    // only covered 90 days) gets a whole-season pull in the background. It's too many Riot
+    // calls to do inline, and the worker's job is throttled to once an hour per account.
+    for (const m of res.needsSeason) {
+      await enqueueSeasonBackfill({ crewId: crew.id, puuid: m.puuid, platform: m.region });
+    }
+
     // Drop the cached dashboard so the next load re-reads the freshly stored games.
     revalidateTag(`crew:${crew.id}`);
-    return NextResponse.json({ ok: true, newGames: res.newGames, members: res.members.length, failedMembers: res.failedMembers });
+    return NextResponse.json({
+      ok: true,
+      newGames: res.newGames,
+      members: res.members.length,
+      failedMembers: res.failedMembers,
+      seasonQueued: res.needsSeason.length,
+    });
   } catch (err) {
     // If the inline pull can't run at all, fall back to the background worker poll.
     console.warn(`[crew-refresh] inline pull failed for ${crew.id}: ${(err as Error).message}`);
