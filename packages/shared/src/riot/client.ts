@@ -20,7 +20,9 @@ import {
  * not per-process — two in-memory token buckets would silently double the rate
  * and risk a key blacklist.
  *
- * Personal key limits: 20 req/s and 100 req/2min. We stay one under each.
+ * Personal key limits: 20 req/s and 100 req/2min. A request is admitted only
+ * while the window holds fewer than the limit, so each window tops out exactly
+ * at the limit; 429s (e.g. from clock skew against Riot) are retried below.
  */
 
 const PER_SECOND = 20;
@@ -119,13 +121,22 @@ export class RiotClient {
     throw new Error("RiotClient.acquireSlot: exceeded retry budget");
   }
 
-  /** Core request with rate limiting + 429/5xx retry honoring Retry-After. */
+  /** Core request with rate limiting + 429/5xx/network-error retry honoring Retry-After. */
   private async request(host: string, path: string): Promise<unknown> {
     const url = `https://${host}.api.riotgames.com${path}`;
     const maxRetries = 5;
     for (let attempt = 0; ; attempt++) {
       await this.acquireSlot();
-      const res = await this.fetchImpl(url, { headers: { "X-Riot-Token": riotKey() } });
+      let res: Response;
+      try {
+        res = await this.fetchImpl(url, { headers: { "X-Riot-Token": riotKey() } });
+      } catch (err) {
+        // Network blip (dropped socket, DNS, timeout): retry with backoff like a 5xx,
+        // rather than failing a whole member's sync on one lost connection.
+        if (attempt >= maxRetries) throw err;
+        await sleep(Math.min(2 ** attempt * 500, 8000));
+        continue;
+      }
 
       if (res.status === 429) {
         const retryAfter = Number(res.headers.get("retry-after") ?? "1");

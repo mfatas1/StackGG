@@ -1,51 +1,16 @@
-"use client";
-import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, Swords, Users, Plus, Crown } from "lucide-react";
-import { RiotIdForm } from "@/components/forms";
-import { SmoothScroll } from "@/components/kit/SmoothScroll";
 import { Reveal } from "@/components/kit/motion";
 import { Frame } from "@/components/kit/Frame";
+import { RiotIdForm } from "@/components/forms";
 import { WLPills } from "@/components/kit/Badge";
 import { Gauge } from "@/components/kit/Gauge";
-import { POSES, lerpPose, setPose } from "@/components/rift/riftStore";
-
-/** Drives the camera from the hero pose down onto the deck as you scroll fold 1. */
-function useScrollDescent() {
-  useEffect(() => {
-    setPose(POSES.hero!);
-    let raf = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const p = Math.min(1, window.scrollY / (window.innerHeight * 0.9));
-        setPose(lerpPose(POSES.hero!, POSES.dive!, p));
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-}
 
 export default function Landing() {
-  useScrollDescent();
   return (
     <>
-      <SmoothScroll />
-
-      {/* Global legibility veil over the Rift so copy on every fold reads. Flat + fixed
-          so it's consistent at any scroll position; the Rift still shows through. */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-[2] bg-bg/55" />
-
-      {/* Fold 1 — the descent */}
+            {/* Fold 1 — the descent */}
       <section className="relative mx-auto grid min-h-[92vh] max-w-6xl items-center gap-12 px-4 pb-16 pt-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr]">
-        {/* Hero scrim — FULL-BLEED (breaks out of the centered container) so it never
-            cuts off with a hard edge on wide screens. Fades right so the ladder shows Rift. */}
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 -z-[1] w-screen -translate-x-1/2 bg-[radial-gradient(58%_92%_at_30%_46%,oklch(var(--bg)/0.9),oklch(var(--bg)/0.5)_46%,transparent_72%)]" />
         <div>
           <h1 className="font-display text-[clamp(2.5rem,6.5vw,5rem)] font-extrabold leading-[0.98] tracking-[-0.03em]">
             Settle it. <span className="text-primary">As a stack.</span>
@@ -55,12 +20,17 @@ export default function Landing() {
             for the argument in your Discord at 1am.
           </p>
           <div className="mt-7 max-w-xl">
-            <Frame tone="lit" className="p-2 shadow-[0_0_40px_oklch(var(--primary)/0.18)]">
-              <div className="p-1">
-                <RiotIdForm size="lg" />
-              </div>
-            </Frame>
-            <p className="mt-2.5 text-2xs text-ink-faint">No signup to see your own stats. Create a stack when you want the group view.</p>
+            {/* Not a Frame: its corner-cut clip would hide the autocomplete dropdown. */}
+            <div className="rounded-sm border border-primary/40 bg-surface/90 p-3 shadow-[0_0_40px_oklch(var(--primary)/0.18)]">
+              <RiotIdForm size="lg" />
+            </div>
+            <p className="mt-2.5 text-2xs text-ink-faint">
+              Look anyone up, no signup needed. Or{" "}
+              <Link href="/stack/new" className="font-medium text-primary hover:underline">
+                create a stack
+              </Link>{" "}
+              for the group view.
+            </p>
           </div>
         </div>
         <div className="lg:translate-y-2">
@@ -108,7 +78,7 @@ export default function Landing() {
         </Reveal>
         <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-6">
           <Reveal className="sm:col-span-4" delay={0}>
-            <Proof big icon={<Swords className="h-5 w-5" />} title="Who's actually the best among us" body="A live leaderboard across Ranked, Flex, ARAM and Arena — ranked relative to the stack, with recent form and per-player tags. Your standing in this group, not the world." />
+            <Proof big icon={<Swords className="h-5 w-5" />} title="Who's actually the best among us" body="A live leaderboard across Ranked, Flex, ARAM and Arena — ranked relative to the stack, with recent form. Your standing in this group, not the world." />
           </Reveal>
           <Reveal className="sm:col-span-2" delay={80}>
             <Proof icon={<Users className="h-5 w-5" />} title="Which duo is cracked" body="Winrate together vs. apart for every pair, with honest sample sizes." />
@@ -151,18 +121,26 @@ export default function Landing() {
           <Frame tone="gold">
             <div className="relative px-6 py-12 text-center sm:px-12">
               <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Start the argument.</h2>
-              <p className="mx-auto mt-3 max-w-md text-ink-dim">Drop in your Riot ID, make a stack page, and find out who&apos;s carrying whom.</p>
+              <p className="mx-auto mt-3 max-w-md text-ink-dim">Make a stack page, invite the squad, and find out who&apos;s carrying whom.</p>
               <div className="mx-auto mt-6 max-w-xl">
-                <RiotIdForm />
+                <CreateCta />
               </div>
-              <Link href="/stack/new" className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-dim transition-colors hover:text-ink">
-                or create a stack directly <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
           </Frame>
         </Reveal>
       </section>
     </>
+  );
+}
+
+function CreateCta({ size = "md" }: { size?: "md" | "lg" }) {
+  return (
+    <Link
+      href="/stack/new"
+      className={`notch flex w-full items-center justify-center gap-2 bg-primary font-semibold text-bg transition-opacity hover:opacity-90 ${size === "lg" ? "h-12 text-base" : "h-11 text-sm"}`}
+    >
+      Create a stack <ArrowRight className="h-4 w-4" />
+    </Link>
   );
 }
 

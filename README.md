@@ -5,8 +5,8 @@
 > *op.gg tells you how **you** play. StackGG tells you how your **group** plays together.*
 
 A League of Legends stats site for friend groups. Any crew of friends creates a shared
-**stack page** — a cross-mode leaderboard, duo-synergy winrates, per-player records and
-playstyle tags, and a full match scoreboard — all computed *across the group*, not per player.
+**stack page** — a cross-mode leaderboard, duo-synergy winrates, per-player records,
+and a full match scoreboard — all computed *across the group*, not per player.
 
 <p align="center">
   <img src="assets/demo.gif" alt="StackGG dashboard walkthrough" width="900">
@@ -28,15 +28,13 @@ computing stats that only exist *across* the group.
 
 ## A look inside
 
-**Cross-mode leaderboard** — ranked / flex / ARAM / Arena in one view, with recent form,
-crew-relative "vs stack" deltas, and playstyle tags earned from real games.
+**Cross-mode leaderboard** — ranked / flex / ARAM / Arena in one view, with recent form.
 
 ![Leaderboard](assets/leaderboard.png)
 
-**Duo synergy** — best and worst pairings by shared-game winrate (hidden below 3 games), plus
-a "who plays where" role heatmap for the whole crew.
+**Duo synergy** — best and worst pairings by shared-game winrate (hidden below 3 games).
 
-![Duo synergy and role heatmap](assets/synergy.png)
+![Duo synergy](assets/synergy.png)
 
 **Records & awards** — per-game bests, all-time totals, and per-minute rates across the stack.
 
@@ -46,10 +44,6 @@ a "who plays where" role heatmap for the whole crew.
 "in your stack" flag on every game.
 
 ![Match scoreboard](assets/match.png)
-
-**Lane leaders** — who owns each role in the crew, with their best champions.
-
-![Best in each lane](assets/lanes.png)
 
 ## Why this space is genuinely empty
 
@@ -68,16 +62,16 @@ a "who plays where" role heatmap for the whole crew.
 
 A Next.js 15 + TypeScript monorepo over Postgres:
 
-- **`apps/web`** — the Next.js App Router frontend (dashboard, records, match, player pages),
-  plus an animated three.js "Rift" background and a dark data-dense theme system.
+- **`apps/web`** — the Next.js App Router frontend (stack page, records, match and member pages).
 - **`apps/worker`** — a long-running ingestion service. Backfills 90 days of history on join
   and polls every ~30 min, deduplicating shared games (the norm for a friend group).
 - **`packages/shared`** — zod contracts, DB types, fixtures, and the single rate-limited
-  `RiotClient`. Every Riot call goes through a **Postgres-coordinated token bucket**
-  (20 req/s · 100 req/2min) so limits hold *globally* across web and worker. These are the
-  limits of a **personal API key** (non-expiring, dev-tier); a Riot production-key application
-  is in progress.
-- **`packages/stats`** — pure stat computations (leaderboard, synergy, records, tags): DB rows
+  `RiotClient`. Every Riot call goes through a **Postgres-coordinated sliding-window log**
+  (20 req/s · 100 req/2min): a transaction-scoped advisory lock serialises the
+  count-and-insert on a request log table, so limits hold *globally* across web and worker.
+  These are the limits of a **personal API key** (non-expiring, dev-tier); a Riot
+  production-key application is in progress.
+- **`packages/stats`** — pure stat computations (leaderboard, synergy, records): DB rows
   in, numbers out, unit-tested against fixtures with hand-computed expected values.
 
 Auth is a self-contained email magic-link (HMAC-signed session cookie, no external SMTP

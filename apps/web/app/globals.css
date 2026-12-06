@@ -34,94 +34,6 @@
     --elite: 0.8 0.17 252; /* top-tier stat highlight — bright, vivid blue (inherited by all dark themes) */
   }
 
-  /* ---- Arcane — violet on indigo ---- */
-  [data-theme="arcane"] {
-    --bg: 0.15 0.03 292;
-    --surface: 0.22 0.04 290;
-    --surface-2: 0.27 0.045 288;
-    --surface-3: 0.33 0.05 286;
-    --line: 0.38 0.055 286;
-    --line-strong: 0.5 0.06 284;
-    --ink: 0.95 0.012 300;
-    --ink-dim: 0.72 0.018 300;
-    --ink-faint: 0.62 0.03 290;
-    --primary: 0.66 0.19 300;
-    --primary-strong: 0.74 0.17 302;
-    --primary-on: 0.16 0.03 295;
-    --win: 0.78 0.12 185;
-    --loss: 0.62 0.19 12;
-    --gold: 0.85 0.08 305;
-    --gold-light: 0.92 0.05 305;
-    --gold-dark: 0.5 0.1 300;
-    --info: 0.7 0.12 250;
-  }
-
-  /* ---- Ember — warm orange on charred coal ---- */
-  [data-theme="ember"] {
-    --bg: 0.15 0.02 40;
-    --surface: 0.22 0.025 40;
-    --surface-2: 0.27 0.03 38;
-    --surface-3: 0.33 0.035 35;
-    --line: 0.38 0.04 35;
-    --line-strong: 0.5 0.04 32;
-    --ink: 0.95 0.012 70;
-    --ink-dim: 0.72 0.016 70;
-    --ink-faint: 0.6 0.02 50;
-    --primary: 0.7 0.16 42;
-    --primary-strong: 0.76 0.15 38;
-    --primary-on: 0.18 0.03 40;
-    --win: 0.78 0.14 165;
-    --loss: 0.62 0.2 25;
-    --gold: 0.82 0.11 70;
-    --gold-light: 0.9 0.08 75;
-    --gold-dark: 0.55 0.1 65;
-    --info: 0.68 0.1 230;
-  }
-
-  /* ---- Verdant — jade on deep forest ---- */
-  [data-theme="verdant"] {
-    --bg: 0.15 0.022 175;
-    --surface: 0.22 0.03 172;
-    --surface-2: 0.27 0.035 170;
-    --surface-3: 0.33 0.04 168;
-    --line: 0.38 0.045 168;
-    --line-strong: 0.5 0.05 165;
-    --ink: 0.95 0.01 150;
-    --ink-dim: 0.72 0.015 160;
-    --ink-faint: 0.62 0.025 175;
-    --primary: 0.72 0.14 165;
-    --primary-strong: 0.8 0.13 168;
-    --primary-on: 0.16 0.03 175;
-    --win: 0.72 0.13 235;
-    --loss: 0.62 0.19 22;
-    --gold: 0.84 0.1 90;
-    --gold-light: 0.92 0.06 90;
-    --gold-dark: 0.55 0.09 85;
-    --info: 0.68 0.1 220;
-  }
-
-  /* ---- Hextech — gold on obsidian (the League client) ---- */
-  [data-theme="hextech"] {
-    --bg: 0.14 0.022 250;
-    --surface: 0.22 0.035 248;
-    --surface-2: 0.27 0.04 246;
-    --surface-3: 0.33 0.05 245;
-    --line: 0.38 0.05 244;
-    --line-strong: 0.5 0.05 240;
-    --ink: 0.93 0.022 90;
-    --ink-dim: 0.69 0.016 92;
-    --ink-faint: 0.64 0.025 235;
-    --primary: 0.71 0.105 84;
-    --primary-strong: 0.81 0.095 88;
-    --primary-on: 0.16 0.02 250;
-    --win: 0.75 0.115 192;
-    --loss: 0.62 0.19 18;
-    --gold: 0.87 0.075 90;
-    --gold-light: 0.92 0.05 92;
-    --gold-dark: 0.46 0.07 85;
-    --info: 0.66 0.09 210;
-  }
-
   /* ---- Daylight — deep teal ink on warm parchment (LIGHT) ---- */
   [data-theme="parchment"] {
     color-scheme: light;
@@ -152,7 +64,7 @@
   }
   body {
     @apply text-ink font-sans antialiased;
-    background: transparent; /* the fixed Rift world shows through */
+    background: transparent; /* .site-backdrop paints the page */
     text-rendering: optimizeLegibility;
   }
 
@@ -193,6 +105,48 @@
 }
 
 @layer components {
+  /*
+   * Site backdrop — fixed behind every page. Soft teal light from the top-left, warm
+   * gold from the bottom-right, a faint hextech hex lattice that fades out toward the
+   * middle, and a whisper of paper grain. Quiet enough that panels and data stay the focus.
+   */
+  .site-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    pointer-events: none;
+    background:
+      radial-gradient(70% 55% at 0% 0%, oklch(var(--primary) / 0.16), transparent 70%),
+      radial-gradient(60% 50% at 100% 100%, oklch(var(--gold) / 0.16), transparent 70%),
+      radial-gradient(120% 90% at 50% 40%, oklch(var(--bg)), oklch(var(--surface-3)));
+  }
+  .site-backdrop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: oklch(var(--primary) / 0.22);
+    -webkit-mask-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 56 16.2v32.3L28 64.7 0 48.5V16.2z M28 64.7V97 M0 97V80.8 M56 97V80.8' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E"),
+      radial-gradient(75% 70% at 50% 45%, transparent 35%, black 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 56 16.2v32.3L28 64.7 0 48.5V16.2z M28 64.7V97 M0 97V80.8 M56 97V80.8' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E"),
+      radial-gradient(75% 70% at 50% 45%, transparent 35%, black 100%);
+    mask-composite: intersect;
+    -webkit-mask-size: 56px 97px, 100% 100%;
+    mask-size: 56px 97px, 100% 100%;
+    -webkit-mask-repeat: repeat, no-repeat;
+    mask-repeat: repeat, no-repeat;
+  }
+  .site-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.08;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
   /* Beveled "Hextech" corner cut — top-left + bottom-right. The signature shape. */
   .notch {
     clip-path: polygon(

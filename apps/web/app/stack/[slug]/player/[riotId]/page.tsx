@@ -9,10 +9,8 @@ import { StaleChip, SampleSize } from "@/components/kit/Badge";
 import { Frame, Section, PanelHead, Empty } from "@/components/kit/Frame";
 import { ModeCards } from "@/components/board/ModeCards";
 import { MatchList } from "@/components/board/MatchList";
-import { Percentiles } from "@/components/board/Percentiles";
 import { QueueTabs, parseQueueSlug } from "@/components/kit/Tabs";
 import { PlayerLink } from "@/components/kit/links";
-import { RoutePose } from "@/components/rift/RoutePose";
 import { pct } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +46,6 @@ export default async function MemberPage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <RoutePose name="surface" />
 
       <Link href={`/stack/${slug}`} className="inline-flex items-center gap-1.5 text-sm text-ink-dim transition-colors hover:text-ink">
         <ArrowLeft className="h-4 w-4" /> {page.crew.name}
@@ -76,13 +73,6 @@ export default async function MemberPage({
               </span>
             </div>
           </div>
-        </div>
-      </Frame>
-
-      <Frame>
-        <PanelHead title="Where they rank in the stack" />
-        <div className="p-4 pt-4">
-          <Percentiles rows={page.percentiles} />
         </div>
       </Frame>
 

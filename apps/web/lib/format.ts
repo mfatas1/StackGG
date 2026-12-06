@@ -3,7 +3,7 @@ import type { RankInfo } from "@crewstats/shared";
 // bundles, and the barrel re-exports db.ts → pg (Node-only net/tls), which can't be bundled.
 import { championDisplayName } from "@crewstats/shared/champions";
 
-export const DDRAGON_VERSION = process.env.NEXT_PUBLIC_DDRAGON_VERSION ?? "16.12.1";
+export const DDRAGON_VERSION = process.env.NEXT_PUBLIC_DDRAGON_VERSION ?? "16.23.1";
 
 const CHAMP_FIXUPS: Record<string, string> = { FiddleSticks: "Fiddlesticks" };
 
@@ -25,13 +25,6 @@ export function champSplash(championName: string): string {
   const name = CHAMP_FIXUPS[championName] ?? championName;
   return `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${name}_0.jpg`;
 }
-
-/** Summoner's Rift minimap art — the CURRENT in-game minimap from CommunityDragon
- * (Riot's live game assets; "latest" tracks the current patch). Data Dragon only
- * ships the legacy map11.png, so we use CommunityDragon for the up-to-date terrain.
- * Served via the same-origin /api/riftmap proxy (cached, no CORS taint for WebGL). */
-export const RIFT_MAP_URL =
-  "https://raw.communitydragon.org/latest/game/assets/maps/info/map11/2dlevelminimap_base_baron1.png";
 
 const CDRAGON = "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default";
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getPool } from "@crewstats/shared";
-import { getMatchHistory, getFilteredStats, getChampionPool, getChampionLanes, getChampionQueues, getPlayerInsights } from "@crewstats/stats";
+import { getMatchHistory, getFilteredStats, getChampionPool, getChampionLanes, getChampionQueues, getPlayerInsights, getPlayedWith } from "@crewstats/stats";
 import { getOrBuildSnapshot } from "@/lib/snapshot";
 import { getViewerRelation, getDuoRecord } from "@/lib/viewer";
 import { PlayerInsights } from "@/components/board/PlayerInsights";
@@ -12,12 +12,12 @@ import { ModeCards } from "@/components/board/ModeCards";
 import { FilteredSummary } from "@/components/board/FilteredSummary";
 import { RoleFilter } from "@/components/board/RoleFilter";
 import { ChampionFilter } from "@/components/board/ChampionFilter";
+import { PlayedWith } from "@/components/board/PlayedWith";
 import { MatchList } from "@/components/board/MatchList";
 import { BackfillBanner } from "@/components/board/BackfillBanner";
 import { RefreshProfileButton } from "@/components/board/RefreshProfileButton";
 import { parseQueueSlug } from "@/components/kit/Tabs";
 import { LANES } from "@/lib/filters";
-import { RoutePose } from "@/components/rift/RoutePose";
 import { pct, timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +46,6 @@ export default async function PlayerSnapshot({
   if (!result.ok) {
     return (
       <div className="mx-auto max-w-md px-4 py-24 text-center">
-        <RoutePose name="surface" />
         <h1 className="font-display text-xl font-bold">Couldn&apos;t load {riotId}</h1>
         <p className="mt-2 text-ink-dim">{result.message}</p>
         <Link href="/" className="mt-5 inline-block">
@@ -69,10 +68,11 @@ export default async function PlayerSnapshot({
   const isStackmate = relation.tier === "stackmate";
 
   // history + champion pool + total-game count all depend only on the puuid — parallel.
-  const [history, champions, totalRes] = await Promise.all([
+  const [history, champions, totalRes, playedWith] = await Promise.all([
     getMatchHistory(getPool(), s.identity.puuid, { slug: queue, championId, role: roleKey, limit: 20, crewPuuids: relation.sharedCrewPuuids }),
     getChampionPool(getPool(), s.identity.puuid, { slug: queue, role: roleKey, limit: 12 }),
     getPool().query<{ n: number }>(`SELECT count(*)::int AS n FROM match_participants WHERE puuid = $1`, [s.identity.puuid]),
+    getPlayedWith(getPool(), s.identity.puuid, { slug: queue }),
   ]);
   const duo = isStackmate ? await getDuoRecord(relation.viewerPuuids, s.identity.puuid) : null;
   const insights = await getPlayerInsights(getPool(), s.identity.puuid);
@@ -88,7 +88,6 @@ export default async function PlayerSnapshot({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <RoutePose name="surface" />
 
       <BackfillBanner active={result.backfilling || refreshing === "1"} games={totalGames} />
 
@@ -174,13 +173,18 @@ export default async function PlayerSnapshot({
       )}
 
 
-      <Section title="Match history" action={<RoleFilter basePath={basePath} active={roleKey} q={queue} champ={champ} availableRoles={champLanes} />}>
-        <div className="mb-3 space-y-3">
-          <ChampionFilter champions={champions} basePath={basePath} activeId={championId} q={queue} role={roleKey} />
-          <FilteredSummary stats={filteredStats} champName={champName} label={filterLabel} />
-        </div>
-        <MatchList items={history} basePath={basePath} crewSlug={isStackmate ? relation.sharedCrews[0]?.slug : undefined} mePuuid={s.identity.puuid} />
-      </Section>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <Section title="Match history" action={<RoleFilter basePath={basePath} active={roleKey} q={queue} champ={champ} availableRoles={champLanes} />}>
+          <div className="mb-3 space-y-3">
+            <ChampionFilter champions={champions} basePath={basePath} activeId={championId} q={queue} role={roleKey} />
+            <FilteredSummary stats={filteredStats} champName={champName} label={filterLabel} />
+          </div>
+          <MatchList items={history} basePath={basePath} crewSlug={isStackmate ? relation.sharedCrews[0]?.slug : undefined} mePuuid={s.identity.puuid} />
+        </Section>
+        <aside className="lg:sticky lg:top-20">
+          <PlayedWith rows={playedWith} region={region} label={QUEUE_FILTER_LABEL[queue] ?? "All queues"} />
+        </aside>
+      </div>
     </div>
   );
 }

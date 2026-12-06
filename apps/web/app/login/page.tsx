@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { SignInForm } from "@/components/forms";
 import { Frame } from "@/components/kit/Frame";
-import { RoutePose } from "@/components/rift/RoutePose";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
@@ -17,7 +16,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto max-w-md space-y-5 px-4 py-14 sm:px-6">
-      <RoutePose name="surface" />
       <h1 className="font-display text-3xl font-bold tracking-tight">Sign in</h1>
       <Frame>
         <div className="p-5">

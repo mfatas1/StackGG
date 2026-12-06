@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { JoinCrewRequestSchema } from "@crewstats/shared";
 import { getCurrentUser } from "@/lib/session";
 import { joinCrew, CrewError } from "@/lib/crews";
@@ -21,6 +22,7 @@ export async function POST(req: Request) {
       region: parsed.data.region,
       userId: user?.id ?? null,
     });
+    revalidateTag(`crew:${crew.id}`);
     return NextResponse.json({ ok: true, slug: crew.slug });
   } catch (err) {
     if (err instanceof CrewError) {

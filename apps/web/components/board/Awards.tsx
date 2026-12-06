@@ -3,7 +3,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { Trophy, ChevronDown, ArrowUpRight } from "lucide-react";
 import type { Award } from "@crewstats/shared";
-import type { RolePlacement } from "@crewstats/shared";
 import { ProfileIcon, RoleIcon } from "../kit/Avatar";
 import { Empty } from "../kit/Frame";
 import { PlayerLink } from "../kit/links";
@@ -96,48 +95,6 @@ export function Awards({
       {shown.map((a) => (
         <AwardRow key={a.key} a={a} crewSlug={crewSlug} defaultOpen={defaultOpen} />
       ))}
-    </ul>
-  );
-}
-
-/** The crew, fielded by lane — a "team sheet" read of who plays where. */
-export function Lineup({ placements, crewSlug }: { placements: RolePlacement[]; crewSlug: string }) {
-  const ORDER = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
-  const byRole = new Map<string, RolePlacement[]>();
-  for (const p of placements) {
-    const r = p.role.toUpperCase();
-    if (!ORDER.includes(r)) continue;
-    (byRole.get(r) ?? byRole.set(r, []).get(r)!).push(p);
-  }
-  if (!placements.length) return <Empty>Play ranked or flex and the stack fills out the lanes here.</Empty>;
-  return (
-    <ul className="space-y-2">
-      {ORDER.map((role) => {
-        const members = byRole.get(role) ?? [];
-        return (
-          <li key={role} className="flex items-center gap-3">
-            <span className="flex w-24 shrink-0 items-center gap-2 text-2xs uppercase tracking-[0.1em] text-ink-faint">
-              <RoleIcon role={role} size={16} /> {role === "UTILITY" ? "Support" : role.toLowerCase()}
-            </span>
-            <div className="flex flex-1 flex-wrap gap-1.5">
-              {members.length === 0 ? (
-                <span className="text-2xs text-ink-faint">—</span>
-              ) : (
-                members.map((m) => {
-                  const good = (m.winrate ?? 0) >= 0.5;
-                  return (
-                    <PlayerLink key={m.identity.puuid} riotId={m.identity.riotId} tag={m.identity.tag} region={m.identity.region} crewSlug={crewSlug} className="notch notch-sm flex items-center gap-1.5 border border-line/60 bg-surface-2/40 py-1 pl-1 pr-2.5 text-xs">
-                      <ProfileIcon id={m.identity.profileIcon} name={m.identity.riotId} size={20} />
-                      <span className="font-medium">{m.identity.riotId}</span>
-                      <span className={`font-mono tnum ${good ? "text-win" : "text-loss"}`}>{pct(m.winrate)}</span>
-                    </PlayerLink>
-                  );
-                })
-              )}
-            </div>
-          </li>
-        );
-      })}
     </ul>
   );
 }

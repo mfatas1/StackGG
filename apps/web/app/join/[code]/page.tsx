@@ -3,7 +3,6 @@ import { getPool, queryOne } from "@crewstats/shared";
 import { JoinForm } from "@/components/forms";
 import { Frame } from "@/components/kit/Frame";
 import { Button } from "@/components/kit/Button";
-import { RoutePose } from "@/components/rift/RoutePose";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
@@ -15,7 +14,6 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   if (!crew) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <RoutePose name="join" />
         <h1 className="font-display text-xl font-bold">Invalid invite</h1>
         <p className="mt-2 text-ink-dim">That invite code is invalid or has been regenerated. Ask your stack for a fresh link.</p>
         <Link href="/" className="mt-5 inline-block">
@@ -27,7 +25,6 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
 
   return (
     <div className="mx-auto max-w-md space-y-5 px-4 py-14 sm:px-6">
-      <RoutePose name="join" />
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">
           Join <span className="text-primary">{crew.name}</span>

@@ -1,7 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useState } from "react";
 import type { QueueSlug, LeaderboardEntry, ActivityItem } from "@crewstats/shared";
-import type { PlayerTag } from "@crewstats/stats";
 import { Ladder } from "./Ladder";
 import { Activity } from "./Activity";
 
@@ -78,14 +77,12 @@ export function QueueTabsClient() {
 export function LadderForQueue({
   boards,
   crewSlug,
-  tags,
 }: {
   boards: QueueBoards;
   crewSlug: string;
-  tags?: Record<string, PlayerTag[]>;
 }) {
   const { queue } = useContext(QueueCtx);
-  return <Ladder entries={boards[queue].leaderboard} queue={queue} crewSlug={crewSlug} tags={tags} />;
+  return <Ladder key={queue} entries={boards[queue].leaderboard} queue={queue} crewSlug={crewSlug} />;
 }
 
 export function ActivityForQueue({ boards, crewSlug }: { boards: QueueBoards; crewSlug?: string }) {

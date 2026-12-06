@@ -23,7 +23,7 @@ export function Frame({
     tone === "gold" ? "bg-gold/45" : tone === "lit" ? "bg-primary/40" : "bg-line/70";
   const notch = size === "lg" ? "notch notch-lg" : size === "sm" ? "notch notch-sm" : "notch";
   const fill =
-    tone === "lit" ? "bg-bg/75" : tone === "gold" ? "bg-bg/78" : "bg-bg/72";
+    tone === "lit" ? "bg-surface/90" : tone === "gold" ? "bg-surface/90" : "bg-surface/85";
   return createElement(
     as,
     { className: `${notch} ${border} p-px ${className}` },

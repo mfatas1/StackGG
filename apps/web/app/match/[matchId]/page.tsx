@@ -4,7 +4,6 @@ import { getPool, query, QUEUE_LABEL } from "@crewstats/shared";
 import { getMatchDetail, getMatchTimeline, getLobbySoloRanks } from "@/lib/match";
 import { getViewerStack } from "@/lib/viewer";
 import { MatchDetail } from "@/components/board/MatchDetail";
-import { RoutePose } from "@/components/rift/RoutePose";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +35,6 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <RoutePose name="surface" />
       <MatchDetail
         data={data}
         tracked={tracked.map((t) => t.puuid)}

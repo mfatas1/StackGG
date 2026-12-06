@@ -71,6 +71,9 @@ export const ParticipantDtoSchema = z
     timeCCingOthers: z.number().int().optional().default(0),
     largestCriticalStrike: z.number().int().optional().default(0),
     objectivesStolen: z.number().int().optional().default(0),
+    // Wrapped stats: the "?" ping and whether the game ended in a surrender.
+    enemyMissingPings: z.number().int().optional().default(0),
+    gameEndedInSurrender: z.boolean().optional().default(false),
     challenges: z
       .object({
         soloKills: z.number().optional(),

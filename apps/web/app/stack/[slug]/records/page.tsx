@@ -5,7 +5,6 @@ import { getPool } from "@crewstats/shared";
 import { getCrewBySlug } from "@/lib/crews";
 import { getCrewAwards, getCrewMemberPuuids } from "@crewstats/stats";
 import { Frame, PanelHead } from "@/components/kit/Frame";
-import { RoutePose } from "@/components/rift/RoutePose";
 import { RecordsTabs } from "@/components/board/RecordsTabs";
 import type { Award, AwardCategory } from "@crewstats/shared";
 import { ProfileIcon } from "@/components/kit/Avatar";
@@ -81,7 +80,6 @@ export default async function StackRecordsPage({ params }: { params: Promise<{ s
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <RoutePose name="surface" />
 
       <Frame as="header">
         <div className="flex flex-wrap items-end justify-between gap-4 p-5">

@@ -98,6 +98,8 @@ export interface ParticipantRowInput {
   fountain_takedowns: number | null;
   smiteless_steals: number | null;
   ally_saves: number | null;
+  enemy_missing_pings: number;
+  ended_in_surrender: boolean;
 }
 
 export function mapParticipant(matchId: string, queueId: number, p: ParticipantDto): ParticipantRowInput {
@@ -120,6 +122,8 @@ export function mapParticipant(matchId: string, queueId: number, p: ParticipantD
     cs: p.totalMinionsKilled + (p.neutralMinionsKilled ?? 0),
     vision_score: p.visionScore ?? 0,
     time_dead: p.totalTimeSpentDead ?? 0,
+    enemy_missing_pings: p.enemyMissingPings ?? 0,
+    ended_in_surrender: p.gameEndedInSurrender ?? false,
     longest_life: p.longestTimeSpentLiving ?? 0,
     killing_spree: p.largestKillingSpree ?? 0,
     multikill: p.largestMultiKill ?? 0,
@@ -196,10 +200,11 @@ export async function persistMatch(
           self_mitigated, heal_teammates, shield_teammates, cc_time, largest_crit,
           objectives_stolen, solo_kills,
           team_damage_pct, skillshots_dodged, kills_near_enemy_turret, fountain_takedowns,
-          smiteless_steals, ally_saves, carry_score, is_team_mvp)
+          smiteless_steals, ally_saves, carry_score, is_team_mvp,
+          enemy_missing_pings, ended_in_surrender)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
                $17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,
-               $30,$31,$32,$33,$34,$35,$36,$37)
+               $30,$31,$32,$33,$34,$35,$36,$37,$38,$39)
        ON CONFLICT (match_id, puuid) DO NOTHING`,
       [
         r.match_id, r.puuid, r.team_id, r.subteam_id, r.placement, r.champion_id, r.champion_name,
@@ -209,6 +214,7 @@ export async function persistMatch(
         r.objectives_stolen, r.solo_kills,
         r.team_damage_pct, r.skillshots_dodged, r.kills_near_enemy_turret, r.fountain_takedowns,
         r.smiteless_steals, r.ally_saves, c?.score ?? null, c?.mvp ?? null,
+        r.enemy_missing_pings, r.ended_in_surrender,
       ] as never[],
     );
     participantsWritten += (res as pg.QueryResult).rowCount ?? 0;

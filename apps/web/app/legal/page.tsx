@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { RoutePose } from "@/components/rift/RoutePose";
 
 export const metadata = { title: "Legal — StackGG", alternates: { canonical: "/legal" } };
 
 export default function Legal() {
   return (
     <div className="mx-auto max-w-2xl space-y-4 px-4 py-12 text-sm leading-relaxed text-ink-dim sm:px-6">
-      <RoutePose name="surface" />
       <h1 className="font-display text-2xl font-bold text-ink">Legal &amp; Riot policy</h1>
       <p>
         StackGG isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone

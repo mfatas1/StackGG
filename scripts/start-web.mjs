@@ -39,6 +39,15 @@ try {
   console.warn("[start-web] carry backfill skipped:", err.message);
 }
 
+// One-time fill of the Wrapped stats ("?" pings, surrenders) from stored match JSON.
+// Records itself and skips on later boots. Non-fatal.
+console.log("[start-web] wrapped-stats backfill (skips if already done)…");
+try {
+  await runOnce("wrapped-stats-backfill", "npx", ["tsx", "scripts/backfill-wrapped-stats.ts"]);
+} catch (err) {
+  console.warn("[start-web] wrapped-stats backfill skipped:", err.message);
+}
+
 console.log("[start-web] starting web server…");
 const web = spawn("npm", ["run", "start", "--workspace", "apps/web"], { stdio: "inherit", env: process.env });
 web.on("exit", (code) => process.exit(code ?? 0));

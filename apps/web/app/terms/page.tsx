@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { RoutePose } from "@/components/rift/RoutePose";
 
 export const metadata = { title: "Terms of Service — StackGG", alternates: { canonical: "/terms" } };
 
@@ -12,7 +11,6 @@ const JURISDICTION = "France";
 export default function Terms() {
   return (
     <div className="mx-auto max-w-2xl space-y-4 px-4 py-12 text-sm leading-relaxed text-ink-dim sm:px-6">
-      <RoutePose name="surface" />
       <h1 className="font-display text-2xl font-bold text-ink">Terms of Service</h1>
       <p className="text-2xs text-ink-faint">Last updated: {UPDATED}</p>
 

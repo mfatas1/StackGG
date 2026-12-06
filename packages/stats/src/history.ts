@@ -365,3 +365,27 @@ export async function getMatchHistory(
     crewmates: mateByMatch.get(r.match_id) ?? [],
   }));
 }
+
+/** A player's most-played champion in the given queue group (for the stack banner art). */
+export async function getTopChampion(
+  client: Queryable,
+  puuid: string,
+  slug: QueueSlug = "all",
+): Promise<{ championName: string; games: number } | null> {
+  const queueIds = queueIdsForSlug(slug);
+  const params: unknown[] = [puuid];
+  if (queueIds) params.push(queueIds);
+  const rows = await query<{ champion_name: string; games: string }>(
+    `SELECT mp.champion_name, count(*) AS games
+       FROM match_participants mp
+       JOIN matches m ON m.match_id = mp.match_id
+      WHERE mp.puuid = $1 AND ${NOT_REMAKE_SQL} ${queueIds ? "AND m.queue_id = ANY($2::int[])" : ""}
+      GROUP BY mp.champion_name
+      ORDER BY games DESC, mp.champion_name
+      LIMIT 1`,
+    params,
+    client,
+  );
+  const r = rows[0];
+  return r ? { championName: r.champion_name, games: Number(r.games) } : null;
+}

@@ -53,15 +53,24 @@ async function main() {
     );
     if (rows.length === 0) break;
 
-    const ids: string[] = [], puuids: string[] = [], scores: number[] = [], mvps: boolean[] = [];
+    const ids: string[] = [], champs: number[] = [], scores: number[] = [], mvps: boolean[] = [];
     for (const m of rows) {
       lastId = m.match_id;
       scanned++;
       const ps = (m.raw as { info?: { participants?: unknown[] } })?.info?.participants;
       if (!Array.isArray(ps)) continue;
+      // Map each score to its champion, not its PUUID: raw JSON keeps the PUUIDs of
+      // whichever API key fetched it, while match_participants was re-keyed. A champion
+      // appears at most once per match in every tracked queue, so (match, champion) is unique.
+      const champOf = new Map<string, number>();
+      for (const p of ps as { puuid?: string; championId?: number }[]) {
+        if (p.puuid && typeof p.championId === "number") champOf.set(p.puuid, p.championId);
+      }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       for (const [puuid, c] of teamCarry(ps as any)) {
-        ids.push(m.match_id); puuids.push(puuid); scores.push(c.score); mvps.push(c.mvp);
+        const champ = champOf.get(puuid);
+        if (champ == null) continue;
+        ids.push(m.match_id); champs.push(champ); scores.push(c.score); mvps.push(c.mvp);
       }
     }
 
@@ -69,9 +78,9 @@ async function main() {
       const r = await client.query(
         `UPDATE match_participants mp
            SET carry_score = v.score, is_team_mvp = v.mvp
-         FROM unnest($1::text[], $2::text[], $3::real[], $4::boolean[]) AS v(match_id, puuid, score, mvp)
-         WHERE mp.match_id = v.match_id AND mp.puuid = v.puuid`,
-        [ids, puuids, scores, mvps],
+         FROM unnest($1::text[], $2::int[], $3::real[], $4::boolean[]) AS v(match_id, champion_id, score, mvp)
+         WHERE mp.match_id = v.match_id AND mp.champion_id = v.champion_id`,
+        [ids, champs, scores, mvps],
       );
       updated += r.rowCount ?? 0;
     }

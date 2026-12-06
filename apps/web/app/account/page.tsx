@@ -7,7 +7,6 @@ import { SignInForm, LinkRiotForm, UnlinkButton } from "@/components/forms";
 import { Frame, Empty, PanelHead } from "@/components/kit/Frame";
 import { Button } from "@/components/kit/Button";
 import { ProfileIcon, RankCrest } from "@/components/kit/Avatar";
-import { RoutePose } from "@/components/rift/RoutePose";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
@@ -18,7 +17,6 @@ export default async function AccountPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-md space-y-5 px-4 py-14 sm:px-6">
-        <RoutePose name="surface" />
         <h1 className="font-display text-3xl font-bold tracking-tight">Your stacks</h1>
         <Frame>
           <div className="p-5">
@@ -34,7 +32,6 @@ export default async function AccountPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-10 sm:px-6">
-      <RoutePose name="surface" />
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Your account</h1>
         <p className="mt-1 text-sm text-ink-dim">{user.email}</p>
