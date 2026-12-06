@@ -21,6 +21,7 @@ import { Frame, Section, PanelHead } from "@/components/kit/Frame";
 import { AvatarStack } from "@/components/kit/Avatar";
 import { CopyInvite, RefreshButton } from "@/components/CrewControls";
 import { JoinWelcome } from "@/components/brand/JoinWelcome";
+import { WrappedHint } from "@/components/brand/WrappedHint";
 import { StackBanner } from "@/components/board/StackBanner";
 import { sortEntries } from "@/lib/standings";
 import { SEASON_YEAR } from "@/lib/wrapped/load";
@@ -112,6 +113,7 @@ export default async function CrewDashboardPage({
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
 
       {(created || joined) && <JoinWelcome mode={created ? "created" : "joined"} />}
+      {!(created || joined) && <WrappedHint slug={slug} stack={d.crew.name} year={SEASON_YEAR} />}
 
       <Frame as="header">
         <div className="relative">
@@ -123,7 +125,7 @@ export default async function CrewDashboardPage({
               {d.crew.memberCount} members · <span className="tnum">{d.cards.totalSharedGames}</span> shared games tracked
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <AvatarStack members={d.members} crewSlug={slug} max={8} />
             <Link
               href={`${basePath}/wrapped`}
@@ -155,7 +157,7 @@ export default async function CrewDashboardPage({
         <SynergyExplorer members={d.members} lineups={d.lineups} minGames={d.minSynergyGames} crewSlug={slug} />
       </Section>
 
-      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 lg:grid-cols-2">
         <Frame>
           <div className="flex h-full flex-col">
             <PanelHead title="Where everyone plays" />
