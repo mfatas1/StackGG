@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Trophy, Crown, Star } from "lucide-react";
 import { getPool } from "@crewstats/shared";
 import { getCrewBySlug } from "@/lib/crews";
+import { trackView } from "@/lib/views";
 import { getCrewAwards, getCrewMemberPuuids } from "@crewstats/stats";
 import { Frame, PanelHead } from "@/components/kit/Frame";
 import { RecordsTabs } from "@/components/board/RecordsTabs";
@@ -54,6 +55,7 @@ export default async function StackRecordsPage({ params }: { params: Promise<{ s
   const { slug } = await params;
   const crew = await getCrewBySlug(slug);
   if (!crew) notFound();
+  await trackView("records", crew.id);
 
   const puuids = await getCrewMemberPuuids(getPool(), crew.id);
   const awards = await getCrewAwards(getPool(), puuids);

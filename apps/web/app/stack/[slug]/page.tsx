@@ -5,6 +5,7 @@ import { Settings, Sparkles } from "lucide-react";
 import { getPool, env } from "@crewstats/shared";
 import type { QueueSlug } from "@crewstats/shared";
 import { getCrewBySlug } from "@/lib/crews";
+import { trackView } from "@/lib/views";
 import {
   getCrewDashboard,
   getCrewAwards,
@@ -84,6 +85,7 @@ export default async function CrewDashboardPage({
 
   const crew = await getCrewBySlug(slug);
   if (!crew) notFound();
+  await trackView("stack", crew.id);
   // Fetch member puuids once, then run the dashboard + queue-independent panels in
   // parallel (was a 3-step waterfall, and puuids was queried twice per load).
   const puuids = await getCrewMemberPuuids(getPool(), crew.id);

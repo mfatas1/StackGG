@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { trackView } from "@/lib/views";
 import { getPool } from "@crewstats/shared";
 import { getMatchHistory, getFilteredStats, getChampionPool, getChampionLanes, getChampionQueues, getPlayerInsights, getPlayedWith } from "@crewstats/stats";
 import { getOrBuildSnapshot } from "@/lib/snapshot";
@@ -56,6 +57,7 @@ export default async function PlayerSnapshot({
   }
 
   const s = result.snapshot;
+  await trackView("player", `${region}/${riotId}`.toLowerCase());
   const queue = parseQueueSlug(q);
   const championId = champ ? Number(champ) : undefined;
   const basePath = `/player/${region}/${encodeURIComponent(riotId)}`;

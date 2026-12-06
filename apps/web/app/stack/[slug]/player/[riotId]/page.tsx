@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getPool, parseRiotId, findAccountByRiotId } from "@crewstats/shared";
 import { getCrewBySlug } from "@/lib/crews";
+import { trackView } from "@/lib/views";
 import { getCrewMemberPage, getCrewMemberPuuids, getMatchHistory } from "@crewstats/stats";
 import { ProfileIcon, RankCrest } from "@/components/kit/Avatar";
 import { StaleChip, SampleSize } from "@/components/kit/Badge";
@@ -34,6 +35,7 @@ export default async function MemberPage({
   if (!account) notFound();
   const page = await getCrewMemberPage(getPool(), crew.id, account.puuid);
   if (!page) notFound();
+  await trackView("member", crew.id);
 
   const queue = parseQueueSlug(q);
   const championId = champ ? Number(champ) : undefined;

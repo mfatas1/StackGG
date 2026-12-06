@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCrewBySlug } from "@/lib/crews";
+import { trackView } from "@/lib/views";
 import { loadWrapped, SEASON_YEAR } from "@/lib/wrapped/load";
 import { WrappedStory } from "@/components/wrapped/WrappedStory";
 import { getCurrentUser } from "@/lib/session";
@@ -22,6 +23,7 @@ export default async function WrappedPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const crew = await getCrewBySlug(slug);
   if (!crew) notFound();
+  await trackView("wrapped", crew.id);
   const data = await loadWrapped(crew.id);
 
   if (data.cover.games < 10) {
