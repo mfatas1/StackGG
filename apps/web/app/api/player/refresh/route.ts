@@ -10,6 +10,7 @@ import {
 } from "@crewstats/shared";
 import { enqueueBackfill, enqueueSeasonBackfill } from "@/lib/boss";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
+import { trackEvent } from "@/lib/views";
 
 /**
  * Update a single profile on demand: an incremental sync that pulls *every* new game
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
   if (!rateLimit(`prefresh:ip:${clientIp(req)}`, 12, 60_000)) {
     return NextResponse.json({ error: "Slow down — too many refreshes." }, { status: 429 });
   }
+  await trackEvent("player_refresh", `${region}/${riotId}`.toLowerCase());
 
   let puuid: string;
   try {

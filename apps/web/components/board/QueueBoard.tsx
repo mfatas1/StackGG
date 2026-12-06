@@ -4,6 +4,7 @@ import type { QueueSlug, LeaderboardEntry, ActivityItem } from "@crewstats/share
 import type { PlayerTag } from "@crewstats/stats";
 import { Ladder } from "./Ladder";
 import { Activity } from "./Activity";
+import { track } from "@/lib/track";
 
 /** All queues' leaderboard + activity, loaded once so tab switches are client-only. */
 export type QueueBoards = Record<QueueSlug, { leaderboard: LeaderboardEntry[]; activity: ActivityItem[] }>;
@@ -16,9 +17,10 @@ const TABS: { slug: QueueSlug; label: string }[] = [
   { slug: "arena", label: "Arena" },
 ];
 
-const QueueCtx = createContext<{ queue: QueueSlug; setQueue: (q: QueueSlug) => void }>({
+const QueueCtx = createContext<{ queue: QueueSlug; setQueue: (q: QueueSlug) => void; basePath: string }>({
   queue: "all",
   setQueue: () => {},
+  basePath: "",
 });
 
 /**
@@ -45,12 +47,16 @@ export function QueueProvider({
     },
     [basePath],
   );
-  return <QueueCtx.Provider value={{ queue, setQueue }}>{children}</QueueCtx.Provider>;
+  return <QueueCtx.Provider value={{ queue, setQueue, basePath }}>{children}</QueueCtx.Provider>;
 }
 
 /** Queue filter — toggles in the browser, zero round-trips. */
 export function QueueTabsClient() {
-  const { queue, setQueue } = useContext(QueueCtx);
+  const { queue, setQueue, basePath } = useContext(QueueCtx);
+  const pick = (q: QueueSlug) => {
+    if (q !== queue) track("tab", basePath.replace(/^\/stack\//, ""), q);
+    setQueue(q);
+  };
   return (
     <div className="notch notch-sm inline-flex gap-0.5 border border-line bg-bg/60 p-0.5 backdrop-blur">
       {TABS.map((t) => {
@@ -59,7 +65,7 @@ export function QueueTabsClient() {
           <button
             key={t.slug}
             type="button"
-            onClick={() => setQueue(t.slug)}
+            onClick={() => pick(t.slug)}
             aria-current={on ? "page" : undefined}
             className={`notch notch-sm px-3 py-1.5 text-sm font-medium transition-colors ${
               on

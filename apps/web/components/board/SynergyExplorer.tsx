@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { track } from "@/lib/track";
 import { Users, X } from "lucide-react";
 import type { PlayerIdentity, CrewLineup, QueueSlug } from "@crewstats/shared";
 import { ProfileIcon } from "../kit/Avatar";
@@ -58,6 +59,7 @@ export function SynergyExplorer({
   };
 
   function toggle(puuid: string) {
+    if (!sel.includes(puuid)) track("synergy_pick", crewSlug, String(sel.length + 1));
     setSel((s) => (s.includes(puuid) ? s.filter((p) => p !== puuid) : [...s, puuid]));
   }
 

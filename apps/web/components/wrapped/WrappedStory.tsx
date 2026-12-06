@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Pause, Play, Share2, X, Link2, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import type { WrappedData } from "@crewstats/stats";
 import { champSplash } from "@/lib/format";
+import { track } from "@/lib/track";
 import { buildSlides, type SlideCtx } from "./slides";
 import { ExportingCtx, YearCtx } from "./kit";
 
@@ -57,6 +58,16 @@ export function WrappedStory({
   const prev = useCallback(() => setI((n) => Math.max(n - 1, 0)), []);
   const close = useCallback(() => router.replace(`/stack/${slug}`), [router, slug]);
   const goTo = useCallback((id: string) => setI(Math.max(0, slides.findIndex((s) => s.id === id))), [slides]);
+
+  // Count which slides people reach (once per slide per visit), to see how far they get.
+  const reached = useRef(new Set<string>());
+  useEffect(() => {
+    const id = slides[i]?.id;
+    if (id && !reached.current.has(id)) {
+      reached.current.add(id);
+      track("wrapped_slide", slug, id);
+    }
+  }, [i, slides, slug]);
 
   useEffect(() => {
     // Phones get the share sheet; desktops get a download. Decided after mount (no window on the server).
@@ -127,6 +138,7 @@ export function WrappedStory({
     if (shareState === "busy") return;
     const at = i;
     const id = slides[at]!.id;
+    track("wrapped_share", slug, id);
     setShareState("busy");
     setExporting(at);
     let blob: Blob | null = null;
@@ -178,6 +190,7 @@ export function WrappedStory({
   }, [shareState, i, slides, slug, canShareFiles, stack, year, pageUrl]);
 
   const copyLink = useCallback(async () => {
+    track("wrapped_copy_link", slug, slides[i]?.id);
     try {
       await navigator.clipboard.writeText(pageUrl());
       setCopied(true);
@@ -185,7 +198,7 @@ export function WrappedStory({
     } catch {
       /* clipboard blocked: nothing to do */
     }
-  }, [pageUrl]);
+  }, [pageUrl, slug, slides, i]);
 
   const shareLabel =
     shareState === "busy" ? "Saving…" : shareState === "saved" ? "Saved" : shareState === "error" ? "Try again" : canShareFiles ? "Share" : "Save image";

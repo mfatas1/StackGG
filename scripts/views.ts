@@ -1,5 +1,5 @@
 /**
- * Usage report from page_views (migration 013): per stack, how many views and daily
+ * Usage report from page_views (013) and events (014): per stack, how many views and daily
  * visitors over the last N days (default 30), which days it was used and when last.
  * "Visitors" add up each day's distinct visitors, since visitor ids change daily.
  *
@@ -57,6 +57,17 @@ async function main() {
   );
   console.log("\nMost-viewed player profiles");
   console.table(players.rows);
+
+  const events = await client.query(
+    `SELECT coalesce(c.slug, e.key) AS stack, e.event, e.detail,
+            sum(e.count)::int AS times, count(DISTINCT (e.day, e.visitor))::int AS visitors
+       FROM events e LEFT JOIN crews c ON c.id::text = e.key
+      WHERE e.day >= ${since}
+      GROUP BY 1, 2, 3
+      ORDER BY 1, 2, times DESC`,
+  );
+  console.log("\nClicks: refreshes, leaderboard tabs, duo picks, Wrapped slides reached / shares / link copies");
+  console.table(events.rows);
   await client.end();
 }
 

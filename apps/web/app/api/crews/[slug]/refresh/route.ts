@@ -4,6 +4,7 @@ import { refreshCrew } from "@crewstats/shared";
 import { getCrewBySlug } from "@/lib/crews";
 import { enqueuePollCrew, enqueueSeasonBackfill } from "@/lib/boss";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
+import { trackEvent } from "@/lib/views";
 
 /**
  * Refresh the whole stack on demand: every member's Riot ID, icon, ranks and new games
@@ -22,6 +23,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   if (!rateLimit(`refresh:crew:${crew.id}`, 1, 20_000)) {
     return NextResponse.json({ error: "Just refreshed — give it a moment." }, { status: 429 });
   }
+  await trackEvent("refresh", crew.id);
 
   try {
     const res = await refreshCrew(crew.id);
