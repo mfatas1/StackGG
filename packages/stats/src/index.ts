@@ -8,5 +8,7 @@ export * from "./synergy.js";
 export * from "./activity.js";
 export * from "./crew.js";
 export * from "./awards.js";
+export * from "./roles.js";
+export * from "./tags.js";
 export * from "./memberpage.js";
 export * from "./wrapped.js";

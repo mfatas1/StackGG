@@ -9,6 +9,8 @@ import { trackView } from "@/lib/views";
 import {
   getCrewDashboard,
   getCrewAwards,
+  getCrewRoleMatrix,
+  getCrewTags,
   getCrewMemberPuuids,
   getLeaderboard,
   getActivity,
@@ -24,25 +26,28 @@ import { sortEntries } from "@/lib/standings";
 import { SEASON_YEAR } from "@/lib/wrapped/load";
 import { SynergyExplorer } from "@/components/board/SynergyExplorer";
 import { Awards } from "@/components/board/Awards";
+import { RoleMatrix } from "@/components/board/RoleMatrix";
 import { QueueProvider, QueueTabsClient, LadderForQueue, ActivityForQueue } from "@/components/board/QueueBoard";
 import type { QueueBoards } from "@/components/board/QueueBoard";
 
 const QUEUE_SLUGS: QueueSlug[] = ["all", "ranked", "flex", "aram", "arena"];
 
 /**
- * Queue-INDEPENDENT base + panels (crew, members, cards, lineups, awards), cached on the crew. Computed via getCrewDashboard("all"); only its
+ * Queue-INDEPENDENT base + panels (crew, members, cards, lineups, awards, role matrix, tags), cached on the crew. Computed via getCrewDashboard("all"); only its
  * queue-independent fields are used — the per-queue boards come from loadBoards.
  */
 function loadBase(crewId: string, puuids: string[]) {
   return unstable_cache(
     async () => {
-      const [d, awards] = await Promise.all([
+      const [d, awards, roleMatrix, tags] = await Promise.all([
         getCrewDashboard(getPool(), crewId, "all", puuids),
         getCrewAwards(getPool(), puuids),
+        getCrewRoleMatrix(getPool(), puuids),
+        getCrewTags(getPool(), puuids),
       ]);
-      return { d, awards };
+      return { d, awards, roleMatrix, tags };
     },
-    ["crew-base", crewId, puuids.join(",")],
+    ["crew-base-v2", crewId, puuids.join(",")],
     { revalidate: 30, tags: [`crew:${crewId}`] },
   )();
 }
@@ -92,7 +97,7 @@ export default async function CrewDashboardPage({
   // Load the queue-independent base + all queues' boards once, both cached. Tab
   // switching then happens entirely client-side (QueueProvider) — no round-trips.
   const [base, boards] = await Promise.all([loadBase(crew.id, puuids), loadBoards(crew.id, puuids)]);
-  const { d, awards } = base;
+  const { d, awards, roleMatrix, tags } = base;
   if (!d) notFound();
 
   // Banner art: the champion mained by the player the leaderboard crowns by default
@@ -141,7 +146,7 @@ export default async function CrewDashboardPage({
       <Section title="Leaderboard" action={<QueueTabsClient />}>
         <Frame>
           <div className="p-3">
-            <LadderForQueue boards={boards} crewSlug={slug} />
+            <LadderForQueue boards={boards} crewSlug={slug} tags={tags} />
           </div>
         </Frame>
       </Section>
@@ -150,6 +155,15 @@ export default async function CrewDashboardPage({
         <SynergyExplorer members={d.members} lineups={d.lineups} minGames={d.minSynergyGames} crewSlug={slug} />
       </Section>
 
+      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        <Frame>
+          <div className="flex h-full flex-col">
+            <PanelHead title="Where everyone plays" />
+            <div className="flex flex-1 flex-col p-4 pt-3">
+              <RoleMatrix rows={roleMatrix} crewSlug={slug} fill />
+            </div>
+          </div>
+        </Frame>
       <Frame>
           <PanelHead
             title="Records"
@@ -165,6 +179,7 @@ export default async function CrewDashboardPage({
             <Awards awards={awards} crewSlug={slug} limit={6} />
           </div>
       </Frame>
+      </div>
 
       <Section title="Recent shared games">
         <ActivityForQueue boards={boards} crewSlug={slug} />
