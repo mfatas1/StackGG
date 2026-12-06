@@ -13,6 +13,7 @@ import {
   handleRefreshRanks,
   handleComputeWeeklySnapshot,
 } from "./jobs.js";
+import { runStatsRefetch } from "./statsRefetch.js";
 
 const QUEUES = [
   JOB.BACKFILL_MEMBER,
@@ -51,6 +52,9 @@ async function main() {
   await boss.schedule(JOB.POLL_ALL, "*/30 * * * *");
 
   console.log("StackGG worker running. Queues:", QUEUES.join(", "));
+
+  // Background repair of the Wrapped ping/surrender columns; a no-op once everything is filled.
+  void runStatsRefetch().catch((err) => console.error("[stats-refetch] stopped:", err));
 
   const shutdown = async () => {
     console.log("worker shutting down…");
