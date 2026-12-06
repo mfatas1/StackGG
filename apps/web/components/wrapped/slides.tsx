@@ -29,8 +29,6 @@ export interface SlideCtx {
 
 const nf = (n: number) => Math.round(n).toLocaleString("en");
 const pct = (f: number) => `${Math.round(f * 100)}%`;
-/** White flag is only an award when it's notable, not just the stack's least-bad. */
-const WHITE_FLAG_MIN = 0.3;
 
 /** Turn the season's numbers into the ordered list of slides (skipping empty ones). */
 export function buildSlides(d: WrappedData, stack: string, seed: string, year: number): SlideDef[] {
@@ -337,9 +335,10 @@ export function buildSlides(d: WrappedData, stack: string, seed: string, year: n
     });
   }
 
-  // 9. The Tribunal: the "?" pinger (+ the white flag, when it's notable)
+  // 9. The Tribunal: whoever "?" pings most and whoever's losses end in a surrender most.
+  // Both are always called out, however tame the stack is; only an all-zero stat is skipped.
   const flamer = d.flamer && d.flamer.winner.value > 0 ? d.flamer : null;
-  const whiteFlag = d.whiteFlag && d.whiteFlag.winner.value >= WHITE_FLAG_MIN ? d.whiteFlag : null;
+  const whiteFlag = d.whiteFlag && d.whiteFlag.winner.value > 0 ? d.whiteFlag : null;
   if (flamer || whiteFlag) {
     add({
       id: "tribunal",
