@@ -724,7 +724,11 @@ function CardsSlide({ cards, stack, ctx }: { cards: WrappedCard[]; stack: string
               {ctx.shareLabel === "Share" ? "Share my card" : ctx.shareLabel}
             </button>
           </div>
-          <div className="mt-[2.5cqw] flex gap-[2.5cqw] overflow-x-auto pb-[1cqw] [scrollbar-width:none]">
+          {/* Everyone visible at once: balanced rows of at most 7, no hidden sideways scroll. */}
+          <div
+            className="mt-[2.5cqw] grid gap-x-[1.5cqw] gap-y-[2cqw]"
+            style={{ gridTemplateColumns: `repeat(${Math.ceil(cards.length / Math.ceil(cards.length / 7))}, minmax(0, 1fr))` }}
+          >
             {cards.map((x, j) => (
               <button
                 key={x.player.puuid}
@@ -732,11 +736,11 @@ function CardsSlide({ cards, stack, ctx }: { cards: WrappedCard[]; stack: string
                 onClick={() => ctx.setCard(j)}
                 aria-label={`Show ${x.player.riotId}'s card`}
                 aria-pressed={j === i}
-                className="flex w-[13cqw] shrink-0 flex-col items-center gap-[1cqw] transition-opacity"
+                className="flex min-w-0 flex-col items-center gap-[1cqw] transition-opacity"
                 style={{ opacity: j === i ? 1 : 0.6 }}
               >
                 <span className="rounded-full" style={{ outline: j === i ? `0.7cqw solid ${t.accent}` : "none", outlineOffset: "0.5cqw" }}>
-                  <Face id={x.player.profileIcon} name={x.player.riotId} size={10} />
+                  <Face id={x.player.profileIcon} name={x.player.riotId} size={cards.length > 7 ? 8.5 : 10} />
                 </span>
                 <span className="w-full truncate text-center text-[2.6cqw] font-bold">{x.player.riotId}</span>
               </button>

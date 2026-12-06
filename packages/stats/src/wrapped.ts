@@ -39,6 +39,20 @@ export interface WrappedGameRow {
   carry: number | null;
   mvp: boolean;
   pentas: number;
+  damage: number; // to champions
+  cs: number;
+  vision: number;
+  longestLife: number; // seconds
+  spree: number; // largest killing spree
+  crit: number; // largest critical strike
+  damageTaken: number; // taken + self-mitigated
+  healShield: number; // heals + shields on teammates
+  cc: number; // seconds of crowd control dealt
+  steals: number; // objectives stolen
+  soloKills: number;
+  teamDamagePct: number | null; // 0..1
+  dodged: number; // skillshots dodged
+  placement: number | null; // Arena finish, 1..8
 }
 
 export interface Ranked {
@@ -86,6 +100,7 @@ export interface WrappedChamp {
 
 /** Stack-relative metrics used for each member's personal card + title. */
 export type MetricKey =
+  // season rates
   | "games"
   | "winrate"
   | "kda"
@@ -95,16 +110,44 @@ export type MetricKey =
   | "mvpRate"
   | "night"
   | "surrender"
-  | "oneTrick";
+  | "oneTrick"
+  | "kills"
+  | "assists"
+  | "damage"
+  | "teamDamage"
+  | "soloKills"
+  | "tank"
+  | "healer"
+  | "cc"
+  | "cs"
+  | "vision"
+  | "dodged"
+  | "pool"
+  | "streak"
+  | "arenaPlace"
+  | "arenaWins"
+  // single-game records and season totals
+  | "maxKills"
+  | "maxSpree"
+  | "maxCrit"
+  | "maxLife"
+  | "maxDamage"
+  | "pentas"
+  | "steals";
 
 export interface CardStat {
   key: MetricKey;
   value: number;
-  /** 1 = best/most in the stack for this metric's direction. */
+  /** 1 = furthest along `side` in the stack. */
   place: number;
-  /** "high" = they lead it, "low" = they're last in it. */
+  /** Which end of the stack they're at ("high" = most, "low" = least). */
   side: "high" | "low";
   z: number;
+  /** Stack mean and how many members were compared, for "2nd of 8 · avg 3.1". */
+  avg: number;
+  of: number;
+  /** When they lead: the runner-up's value ("next best 21"). */
+  next: number | null;
 }
 
 export interface WrappedCard {
@@ -174,11 +217,30 @@ export async function getWrapped(
         carry_score: number | null;
         is_team_mvp: boolean | null;
         pentakills: number | null;
+        damage: number;
+        cs: number;
+        vision_score: number;
+        longest_life: number | null;
+        killing_spree: number | null;
+        largest_crit: number | null;
+        damage_taken: number | null;
+        self_mitigated: number | null;
+        heal_teammates: number | null;
+        shield_teammates: number | null;
+        cc_time: number | null;
+        objectives_stolen: number | null;
+        solo_kills: number | null;
+        team_damage_pct: number | null;
+        skillshots_dodged: number | null;
+        placement: number | null;
       }>(
         `SELECT mp.match_id, mp.puuid, m.queue_id, (extract(epoch FROM m.game_start) * 1000)::bigint AS start_ms,
                 m.game_duration, mp.team_id, mp.subteam_id, mp.champion_id, mp.champion_name, mp.win,
                 mp.kills, mp.deaths, mp.assists, mp.time_dead, mp.enemy_missing_pings, mp.ended_in_surrender,
-                mp.carry_score, mp.is_team_mvp, mp.pentakills
+                mp.carry_score, mp.is_team_mvp, mp.pentakills, mp.damage, mp.cs, mp.vision_score,
+                mp.longest_life, mp.killing_spree, mp.largest_crit, mp.damage_taken, mp.self_mitigated,
+                mp.heal_teammates, mp.shield_teammates, mp.cc_time, mp.objectives_stolen, mp.solo_kills,
+                mp.team_damage_pct, mp.skillshots_dodged, mp.placement
            FROM match_participants mp
            JOIN matches m ON m.match_id = mp.match_id
           WHERE mp.puuid = ANY($1) AND m.queue_id = ANY($2::int[]) AND ${NOT_REMAKE_SQL}
@@ -208,6 +270,20 @@ export async function getWrapped(
     carry: r.carry_score,
     mvp: r.is_team_mvp ?? false,
     pentas: r.pentakills ?? 0,
+    damage: r.damage,
+    cs: r.cs,
+    vision: r.vision_score,
+    longestLife: r.longest_life ?? 0,
+    spree: r.killing_spree ?? 0,
+    crit: r.largest_crit ?? 0,
+    damageTaken: (r.damage_taken ?? 0) + (r.self_mitigated ?? 0),
+    healShield: (r.heal_teammates ?? 0) + (r.shield_teammates ?? 0),
+    cc: r.cc_time ?? 0,
+    steals: r.objectives_stolen ?? 0,
+    soloKills: r.solo_kills ?? 0,
+    teamDamagePct: r.team_damage_pct,
+    dodged: r.skillshots_dodged ?? 0,
+    placement: r.placement,
   }));
 
   return computeWrapped(members, games, { ...opts, to });
@@ -238,6 +314,16 @@ export function computeWrapped(members: WrappedPlayer[], games: WrappedGameRow[]
       champs.set(x.championName, c);
     }
     const sum = (f: (x: WrappedGameRow) => number) => g.reduce((s, x) => s + f(x), 0);
+    const max = (f: (x: WrappedGameRow) => number) => g.reduce((s, x) => Math.max(s, f(x)), 0);
+    const sr = g.filter((x) => x.queueId === QUEUES.RANKED_SOLO || x.queueId === QUEUES.RANKED_FLEX);
+    const arena = all.filter((x) => x.queueId === QUEUES.ARENA && x.placement != null);
+    const tdp = g.filter((x) => x.teamDamagePct != null);
+    let streak = 0;
+    let run = 0;
+    for (const x of [...g].sort((p, q) => p.start - q.start)) {
+      run = x.win ? run + 1 : 0;
+      streak = Math.max(streak, run);
+    }
     const top = [...champs.entries()].sort((a, b) => b[1].games - a[1].games || b[1].wins - a[1].wins)[0];
     return {
       player: m,
@@ -258,6 +344,29 @@ export function computeWrapped(members: WrappedPlayer[], games: WrappedGameRow[]
       surrenderLosses: losses.filter((x) => x.surrendered).length,
       champs,
       top: top ? { name: top[0], ...top[1] } : null,
+      minutes: sum((x) => x.durationSec) / 60,
+      damage: sum((x) => x.damage),
+      damageTaken: sum((x) => x.damageTaken),
+      healShield: sum((x) => x.healShield),
+      cc: sum((x) => x.cc),
+      soloKills: sum((x) => x.soloKills),
+      dodged: sum((x) => x.dodged),
+      teamDamage: tdp.length ? tdp.reduce((s, x) => s + x.teamDamagePct!, 0) / tdp.length : null,
+      srGames: sr.length,
+      srMinutes: sr.reduce((s, x) => s + x.durationSec, 0) / 60,
+      srCs: sr.reduce((s, x) => s + x.cs, 0),
+      srVision: sr.reduce((s, x) => s + x.vision, 0),
+      arenaGames: arena.length,
+      arenaPlaceSum: arena.reduce((s, x) => s + x.placement!, 0),
+      arenaFirsts: arena.filter((x) => x.placement === 1).length,
+      streak,
+      maxKills: max((x) => x.kills),
+      maxSpree: max((x) => x.spree),
+      maxCrit: max((x) => x.crit),
+      maxLife: max((x) => x.longestLife),
+      maxDamage: max((x) => x.damage),
+      pentas: all.reduce((s, x) => s + x.pentas, 0),
+      steals: all.reduce((s, x) => s + x.steals, 0),
     };
   });
   type Agg = (typeof agg)[number];
@@ -363,41 +472,80 @@ export function computeWrapped(members: WrappedPlayer[], games: WrappedGameRow[]
   // ---- standings by solo rank
   const standings = [...members].sort((a, b) => rankValue(b.rankSolo) - rankValue(a.rankSolo));
 
-  // ---- personal cards: stack-relative, the SAME measures as the award slides
-  const metrics: { key: MetricKey; val: (a: Agg) => number | null }[] = [
-    { key: "games", val: (a) => a.allGames },
-    { key: "winrate", val: (a) => (a.games ? a.wins / a.games : null) },
-    { key: "kda", val: (a) => kda(a.kills, a.deaths, a.assists) },
-    { key: "deaths", val: (a) => (a.games ? a.deaths / a.games : null) },
-    { key: "timeDead", val: (a) => (a.games ? a.timeDead / a.games : null) },
-    { key: "pings", val: (a) => (a.games ? a.pings / a.games : null) },
-    { key: "mvpRate", val: (a) => (a.games ? a.mvpGames / a.games : null) },
-    { key: "night", val: (a) => (a.allGames ? a.allNight / a.allGames : null) },
-    { key: "surrender", val: (a) => (a.losses >= 10 ? a.surrenderLosses / a.losses : null) },
-    { key: "oneTrick", val: (a) => (a.top && a.games ? a.top.games / a.games : null) },
+  // ---- personal cards: each member's standout feats, ranked against the rest of the stack.
+  // A metric lists the ends worth showing and how much each is worth: the impressive end
+  // scores highest, the roast end (most deaths, fewest games...) lower, so a card leans on
+  // what someone is actually good at and only falls back to the jokes.
+  const per = (n: number, d: number) => (d ? n / d : null);
+  const metrics: { key: MetricKey; val: (a: Agg) => number | null; high?: number; low?: number }[] = [
+    { key: "games", val: (a) => a.allGames, high: 0.9, low: 0.3 },
+    { key: "winrate", val: (a) => per(a.wins, a.games), high: 1, low: 0.4 },
+    { key: "kda", val: (a) => kda(a.kills, a.deaths, a.assists), high: 1, low: 0.4 },
+    { key: "deaths", val: (a) => per(a.deaths, a.games), high: 0.5, low: 0.9 },
+    { key: "timeDead", val: (a) => per(a.timeDead, a.games), high: 0.5, low: 0.6 },
+    { key: "pings", val: (a) => per(a.pings, a.games), high: 0.6 },
+    { key: "mvpRate", val: (a) => per(a.mvpGames, a.games), high: 1, low: 0.4 },
+    { key: "night", val: (a) => per(a.allNight, a.allGames), high: 0.6 },
+    { key: "surrender", val: (a) => (a.losses >= 10 ? a.surrenderLosses / a.losses : null), high: 0.5, low: 0.4 },
+    { key: "oneTrick", val: (a) => (a.top && a.games ? a.top.games / a.games : null), high: 0.8 },
+    { key: "pool", val: (a) => a.champs.size, high: 0.8 },
+    { key: "kills", val: (a) => per(a.kills, a.games), high: 1 },
+    { key: "assists", val: (a) => per(a.assists, a.games), high: 0.9 },
+    { key: "damage", val: (a) => per(a.damage, a.minutes), high: 1 },
+    { key: "teamDamage", val: (a) => a.teamDamage, high: 1 },
+    { key: "soloKills", val: (a) => per(a.soloKills, a.games), high: 1 },
+    { key: "tank", val: (a) => per(a.damageTaken, a.minutes), high: 0.9 },
+    { key: "healer", val: (a) => per(a.healShield, a.games), high: 0.9 },
+    { key: "cc", val: (a) => per(a.cc, a.games), high: 0.9 },
+    { key: "cs", val: (a) => (a.srGames >= 10 ? a.srCs / a.srMinutes : null), high: 0.9 },
+    { key: "vision", val: (a) => (a.srGames >= 10 ? a.srVision / a.srMinutes : null), high: 0.9 },
+    { key: "dodged", val: (a) => per(a.dodged, a.games), high: 0.8 },
+    { key: "streak", val: (a) => a.streak, high: 1 },
+    { key: "arenaPlace", val: (a) => (a.arenaGames >= 10 ? a.arenaPlaceSum / a.arenaGames : null), low: 1 },
+    { key: "arenaWins", val: (a) => (a.arenaGames ? a.arenaFirsts : null), high: 0.8 },
+    { key: "maxKills", val: (a) => a.maxKills, high: 1 },
+    { key: "maxSpree", val: (a) => a.maxSpree, high: 0.9 },
+    { key: "maxCrit", val: (a) => a.maxCrit, high: 0.8 },
+    { key: "maxLife", val: (a) => a.maxLife, high: 0.8 },
+    { key: "maxDamage", val: (a) => a.maxDamage, high: 1 },
+    { key: "pentas", val: (a) => a.pentas, high: 1.2 },
+    { key: "steals", val: (a) => a.steals, high: 1 },
   ];
-  const stats = new Map<string, CardStat[]>();
+  type Cand = CardStat & { score: number };
+  const placeBonus = (p: number) => (p === 1 ? 3 : p === 2 ? 1.6 : p === 3 ? 0.9 : 0);
+  const stats = new Map<string, Cand[]>();
   for (const met of metrics) {
-    const vals = eligible.map((a) => ({ a, v: met.val(a) })).filter((x): x is { a: Agg; v: number } => x.v != null);
+    const vals = eligible.map((a) => ({ a, v: met.val(a) })).filter((x): x is { a: Agg; v: number } => x.v != null && Number.isFinite(x.v));
     if (vals.length < 2) continue;
     const mean = vals.reduce((s, x) => s + x.v, 0) / vals.length;
     const sd = Math.sqrt(vals.reduce((s, x) => s + (x.v - mean) ** 2, 0) / vals.length);
-    if (sd === 0) continue;
+    // Averages of equal decimals differ by float noise; that's a tie, not a standout.
+    if (sd <= 1e-9 * Math.max(1, Math.abs(mean))) continue;
     for (const { a, v } of vals) {
       const z = (v - mean) / sd;
       const side = z >= 0 ? "high" : "low";
+      const weight = met[side];
+      if (!weight) continue;
       // Ties share a place: 1 + how many are strictly further along this side.
-      const place = 1 + vals.filter((x) => (side === "high" ? x.v > v : x.v < v)).length;
+      const ahead = (x: number) => (side === "high" ? x > v : x < v);
+      const place = 1 + vals.filter((x) => ahead(x.v)).length;
+      const others = vals.filter((x) => x.a !== a).map((x) => x.v);
+      const next = place === 1 ? (side === "high" ? Math.max(...others) : Math.min(...others)) : null;
       const list = stats.get(a.player.puuid) ?? [];
-      list.push({ key: met.key, value: v, place, side, z });
+      list.push({ key: met.key, value: v, place, side, z, avg: mean, of: vals.length, next, score: weight * (placeBonus(place) + Math.min(Math.abs(z), 3) * 0.6) });
       stats.set(a.player.puuid, list);
     }
   }
   // Titles only come from a stat the member LEADS the stack in (place 1, either end),
-  // so a card never contradicts an award slide. Rarest first; nobody shares a title if
+  // so a card never contradicts an award slide: their most impressive lead (the same score
+  // as the lines below, so a feat beats a roast), rarest first, nobody sharing a title if
   // avoidable; members who lead nothing are named after their main.
+  // The other card lines are their strongest feats, preferring ones no other card shows yet,
+  // so ten cards don't all read "Winrate / KDA / Dead per game".
   const taken = new Set<string>();
-  const order = (s: CardStat[]) => [...s].sort((x, y) => x.place - y.place || Math.abs(y.z) - Math.abs(x.z));
+  const shown = new Map<MetricKey, number>();
+  const order = (s: Cand[]) => [...s].sort((x, y) => x.place - y.place || y.score - x.score);
+  const strip = ({ score: _score, ...c }: Cand): CardStat => c;
   const cards: WrappedCard[] = eligible
     .map((a) => ({ a, s: order(stats.get(a.player.puuid) ?? []) }))
     .sort((x, y) => x.s.filter((t) => t.place === 1).length - y.s.filter((t) => t.place === 1).length)
@@ -407,6 +555,14 @@ export function computeWrapped(members: WrappedPlayer[], games: WrappedGameRow[]
       const main = mains.find((m) => m.player.puuid === a.player.puuid) ?? (a.top ? { player: a.player, championName: a.top.name, games: a.top.games, wins: a.top.wins, winrate: a.top.wins / a.top.games } : null);
       const title: WrappedCard["title"] = pick ? { key: pick.key, side: pick.side } : { key: "main", side: "high" };
       if (pick) taken.add(`${pick.key}:${pick.side}`);
+      const chosen: Cand[] = pick ? [pick] : [];
+      const fresh = (c: Cand) => c.score - 1.5 * (shown.get(c.key) ?? 0);
+      while (chosen.length < 3) {
+        const best = s.filter((c) => !chosen.includes(c)).sort((x, y) => fresh(y) - fresh(x))[0];
+        if (!best) break;
+        chosen.push(best);
+      }
+      for (const c of chosen) shown.set(c.key, (shown.get(c.key) ?? 0) + 1);
       return {
         player: a.player,
         games: a.allGames,
@@ -414,7 +570,7 @@ export function computeWrapped(members: WrappedPlayer[], games: WrappedGameRow[]
         hours: a.seconds / 3600,
         main,
         title,
-        stats: (pick ? [pick, ...s.filter((x) => x !== pick)] : s).slice(0, 3),
+        stats: chosen.map(strip),
       };
     })
     .sort((x, y) => members.indexOf(x.player) - members.indexOf(y.player));

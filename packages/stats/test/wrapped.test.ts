@@ -40,6 +40,20 @@ function game(p: WrappedPlayer, o: Partial<WrappedGameRow> = {}): WrappedGameRow
     carry: 0.2,
     mvp: false,
     pentas: 0,
+    damage: 20000,
+    cs: 200,
+    vision: 20,
+    longestLife: 600,
+    spree: 3,
+    crit: 0,
+    damageTaken: 25000,
+    healShield: 0,
+    cc: 10,
+    steals: 0,
+    soloKills: 1,
+    teamDamagePct: 0.2,
+    dodged: 10,
+    placement: null,
     ...o,
   };
 }
@@ -148,7 +162,42 @@ describe("computeWrapped", () => {
     for (const c of w.cards) expect(c.stats.length).toBeLessThanOrEqual(3);
     const titles = w.cards.map((c) => `${c.title.key}:${c.title.side}`);
     expect(new Set(titles).size).toBe(3);
-    expect(w.cards.find((c) => c.player.puuid === "a")?.title.key).toBe("timeDead");
+    // A leads games, time dead and win streak; the title goes to the most impressive lead.
+    expect(w.cards.find((c) => c.player.puuid === "a")?.title.key).toBe("streak");
+  });
+});
+
+describe("computeWrapped: player cards", () => {
+  const D = player("d");
+  const E = player("e");
+  const five = [A, B, C, D, E];
+  // Everyone is distinct on several feats, so the picker has room to vary the cards.
+  const rows = [
+    ...Array.from({ length: 30 }, (_, i) => game(A, { kills: 12, damage: 40000, win: i % 3 !== 0 })),
+    ...Array.from({ length: 25 }, (_, i) => game(B, { assists: 20, healShield: 30000, cc: 60, win: i % 2 === 0 })),
+    ...Array.from({ length: 22 }, (_, i) => game(C, { deaths: 2, timeDead: 30, longestLife: 1500, win: i % 2 === 0 })),
+    ...Array.from({ length: 21 }, (_, i) => game(D, { cs: 320, vision: 50, pentas: i === 0 ? 2 : 0, win: i % 4 === 0 })),
+    ...Array.from({ length: 20 }, (_, i) => game(E, { soloKills: 5, crit: 1800, steals: i < 3 ? 1 : 0, win: i % 2 === 1 })),
+  ];
+  const w = computeWrapped(five, rows, { from: 0, minGames: 10 });
+  const of = (p: WrappedPlayer) => w.cards.find((c) => c.player.puuid === p.puuid)!;
+
+  it("leads with each member's own standout feats", () => {
+    expect(of(A).stats.map((s) => s.key)).toEqual(expect.arrayContaining(["kills"]));
+    expect(of(D).stats.map((s) => s.key)).toContain("pentas");
+    expect(of(E).stats.some((s) => ["soloKills", "maxCrit", "steals"].includes(s.key))).toBe(true);
+  });
+
+  it("doesn't repeat the same stat across most cards", () => {
+    const counts = new Map<string, number>();
+    for (const c of w.cards) for (const s of c.stats) counts.set(s.key, (counts.get(s.key) ?? 0) + 1);
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(2);
+  });
+
+  it("measures every line against the stack", () => {
+    const pentas = of(D).stats.find((s) => s.key === "pentas")!;
+    expect(pentas).toMatchObject({ value: 2, place: 1, side: "high", next: 0, of: 5 });
+    expect(pentas.avg).toBeCloseTo(0.4);
   });
 });
 

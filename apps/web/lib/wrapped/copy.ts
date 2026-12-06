@@ -54,70 +54,104 @@ export const goyQuips = ["Still bringing this up at dinner.", "Peak. Never to be
 export const curseQuips = (champ: string) => [`Let ${champ} go.`, `${champ} is not the problem. Or is it?`, `Maybe ${champ} isn't your champ.`] as const;
 export const nightQuips = ["Sleep is for people who aren't one win from promotion.", "One more game. Then one more.", "The 3am queue knows them by name."] as const;
 
-/** Card titles by the metric that defines a player and which end of it they're on. */
-export const TITLES: Record<MetricKey, { high: string; low: string }> = {
+/** Card titles by the metric that defines a player and which end of it they lead. */
+export const TITLES: Record<MetricKey, { high?: string; low?: string }> = {
   games: { high: "The Grinder", low: "The Weekend Warrior" },
   winrate: { high: "The Smurf", low: "The Cursed One" },
   kda: { high: "The KDA Player", low: "The Sacrifice" },
   deaths: { high: "The Inter", low: "The Survivor" },
   timeDead: { high: "Grey Screen Enjoyer", low: "Unkillable" },
-  pings: { high: "The Question Mark", low: "The Silent Type" },
+  pings: { high: "The Question Mark" },
   mvpRate: { high: "The Carry", low: "The Passenger" },
-  night: { high: "The Night Owl", low: "In Bed by Midnight" },
+  night: { high: "The Night Owl" },
   surrender: { high: "The White Flag", low: "Plays It Out" },
-  oneTrick: { high: "The One-Trick", low: "The Fill Player" },
+  oneTrick: { high: "The One-Trick" },
+  pool: { high: "The Collector" },
+  kills: { high: "The Bloodthirsty" },
+  assists: { high: "The Enabler" },
+  damage: { high: "The DPS Check" },
+  teamDamage: { high: "The Main Character" },
+  soloKills: { high: "The Duelist" },
+  tank: { high: "The Frontline" },
+  healer: { high: "The Babysitter" },
+  cc: { high: "The Jailer" },
+  cs: { high: "The Farmer" },
+  vision: { high: "The Lighthouse" },
+  dodged: { high: "Matrix Mode" },
+  streak: { high: "The Heater" },
+  arenaPlace: { low: "The Gladiator" },
+  arenaWins: { high: "Arena Royalty" },
+  maxKills: { high: "The Bloodbath" },
+  maxSpree: { high: "The Unstoppable" },
+  maxCrit: { high: "The Crit Machine" },
+  maxLife: { high: "The Immortal" },
+  maxDamage: { high: "The Nuke" },
+  pentas: { high: "The Penta Hunter" },
+  steals: { high: "The Thief" },
 };
 
 /** A card's title: the stat they lead the stack in, or their main when they lead nothing. */
 export function titleFor(c: WrappedCard): string {
-  if (c.title.key === "main") return c.main ? `The ${championName(c.main.championName)} Enjoyer` : "The Wildcard";
-  return TITLES[c.title.key][c.title.side];
+  const main = c.main ? `The ${championName(c.main.championName)} Enjoyer` : "The Wildcard";
+  if (c.title.key === "main") return main;
+  return TITLES[c.title.key][c.title.side] ?? main;
 }
 
-const nth = (n: number) => (n === 1 ? "" : n === 2 ? "2nd " : n === 3 ? "3rd " : `${n}th `);
+const nth = (n: number) => (n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`);
+const pct = (f: number) => `${Math.round(f * 100)}%`;
+const int = (n: number) => Math.round(n).toLocaleString("en");
+const k = (n: number) => (n >= 10_000 ? `${(n / 1000).toFixed(1)}k` : int(n));
 
-/** How each stat reads at its two ends ("most games", "lowest winrate"). */
-const WORDS: Record<MetricKey, [high: string, low: string]> = {
-  games: ["most", "fewest"],
-  winrate: ["highest", "lowest"],
-  kda: ["highest", "lowest"],
-  deaths: ["most", "fewest"],
-  timeDead: ["most", "least"],
-  pings: ["most", "fewest"],
-  mvpRate: ["highest", "lowest"],
-  night: ["highest", "lowest"],
-  surrender: ["highest", "lowest"],
-  oneTrick: ["highest", "lowest"],
+/** Label, how a value reads, and the words for each end ("most" / "fewest"). Records lead as "Stack record". */
+const STAT: Record<MetricKey, { label: string; fmt: (v: number) => string; high: string; low: string; record?: true }> = {
+  games: { label: "Games played", fmt: int, high: "most", low: "fewest" },
+  winrate: { label: "Winrate", fmt: pct, high: "highest", low: "lowest" },
+  kda: { label: "KDA", fmt: (v) => v.toFixed(2), high: "highest", low: "lowest" },
+  deaths: { label: "Deaths per game", fmt: (v) => v.toFixed(1), high: "most", low: "fewest" },
+  timeDead: { label: "Dead per game", fmt: (v) => mmss(v), high: "most", low: "least" },
+  pings: { label: "\u201c?\u201d pings per game", fmt: (v) => v.toFixed(1), high: "most", low: "fewest" },
+  mvpRate: { label: "Team MVP rate", fmt: pct, high: "highest", low: "lowest" },
+  night: { label: "Games after midnight", fmt: pct, high: "most", low: "fewest" },
+  surrender: { label: "Losses by surrender", fmt: pct, high: "most", low: "fewest" },
+  oneTrick: { label: "Games on their main", fmt: pct, high: "most", low: "fewest" },
+  pool: { label: "Champions played", fmt: int, high: "most", low: "fewest" },
+  kills: { label: "Kills per game", fmt: (v) => v.toFixed(1), high: "most", low: "fewest" },
+  assists: { label: "Assists per game", fmt: (v) => v.toFixed(1), high: "most", low: "fewest" },
+  damage: { label: "Damage per minute", fmt: int, high: "most", low: "least" },
+  teamDamage: { label: "Share of team damage", fmt: pct, high: "biggest", low: "smallest" },
+  soloKills: { label: "Solo kills per game", fmt: (v) => v.toFixed(2), high: "most", low: "fewest" },
+  tank: { label: "Damage soaked per minute", fmt: int, high: "most", low: "least" },
+  healer: { label: "Heals & shields per game", fmt: k, high: "most", low: "least" },
+  cc: { label: "Crowd control per game", fmt: (v) => `${Math.round(v)}s`, high: "most", low: "least" },
+  cs: { label: "CS per minute", fmt: (v) => v.toFixed(1), high: "most", low: "fewest" },
+  vision: { label: "Vision score per minute", fmt: (v) => v.toFixed(2), high: "highest", low: "lowest" },
+  dodged: { label: "Skillshots dodged per game", fmt: (v) => v.toFixed(1), high: "most", low: "fewest" },
+  streak: { label: "Longest win streak", fmt: (v) => `${int(v)} wins`, high: "longest", low: "shortest" },
+  arenaPlace: { label: "Average Arena finish", fmt: (v) => v.toFixed(1), high: "worst", low: "best" },
+  arenaWins: { label: "Arena 1st places", fmt: int, high: "most", low: "fewest" },
+  maxKills: { label: "Most kills in one game", fmt: int, high: "most", low: "fewest", record: true },
+  maxSpree: { label: "Longest killing spree", fmt: int, high: "longest", low: "shortest", record: true },
+  maxCrit: { label: "Biggest crit", fmt: int, high: "biggest", low: "smallest", record: true },
+  maxLife: { label: "Longest life", fmt: (v) => mmss(v), high: "longest", low: "shortest", record: true },
+  maxDamage: { label: "Most damage in one game", fmt: int, high: "most", low: "least", record: true },
+  pentas: { label: "Pentakills", fmt: int, high: "most", low: "fewest" },
+  steals: { label: "Objectives stolen", fmt: int, high: "most", low: "fewest" },
 };
 
-/** One line per standout stat on a player's card, e.g. "Dead per game · 6:18 · Most in the stack". */
+/**
+ * One line per standout stat on a player's card, always measured against the stack:
+ * "Kills per game · 9.4 · Most in the stack, next 7.1" or "KDA · 3.12 · 2nd highest of 8, avg 2.60".
+ */
 export function cardStatLine(s: CardStat): { label: string; value: string; place: string } {
-  const word = WORDS[s.key][s.side === "high" ? 0 : 1];
-  const where = `${nth(s.place)}${word} in the stack`;
-  const place = where.charAt(0).toUpperCase() + where.slice(1);
-  const p = (f: number) => `${Math.round(f * 100)}%`;
-  switch (s.key) {
-    case "games":
-      return { label: "Games played", value: Math.round(s.value).toLocaleString("en"), place };
-    case "winrate":
-      return { label: "Winrate", value: p(s.value), place };
-    case "kda":
-      return { label: "KDA", value: s.value.toFixed(2), place };
-    case "deaths":
-      return { label: "Deaths per game", value: s.value.toFixed(1), place };
-    case "timeDead":
-      return { label: "Dead per game", value: mmss(s.value), place };
-    case "pings":
-      return { label: "\u201c?\u201d pings per game", value: s.value.toFixed(1), place };
-    case "mvpRate":
-      return { label: "Team MVP", value: `${p(s.value)} of games`, place };
-    case "night":
-      return { label: "Games after midnight", value: p(s.value), place };
-    case "surrender":
-      return { label: "Losses by surrender", value: p(s.value), place };
-    case "oneTrick":
-      return { label: "Games on their main", value: p(s.value), place };
-  }
+  const m = STAT[s.key];
+  const word = s.side === "high" ? m.high : m.low;
+  const lead = m.record && s.side === "high" ? "Stack record" : `${word.charAt(0).toUpperCase()}${word.slice(1)} in the stack`;
+  const tied = s.next != null && m.fmt(s.next) === m.fmt(s.value);
+  const place =
+    s.place === 1
+      ? `${lead}${tied ? ", tied" : s.next != null ? `, next ${m.fmt(s.next)}` : ""}`
+      : `${nth(s.place)} ${word} of ${s.of}, avg ${m.fmt(s.avg)}`;
+  return { label: m.label, value: m.fmt(s.value), place };
 }
 
 export function mmss(seconds: number): string {

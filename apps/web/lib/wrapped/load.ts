@@ -44,7 +44,7 @@ export function loadWrapped(crewId: string): Promise<WrappedData> {
       });
     },
     // Bump the version when WrappedData changes shape, so stale cached copies are ignored.
-    ["wrapped-v2", crewId],
+    ["wrapped-v3", crewId],
     { revalidate: 3600, tags: [`crew:${crewId}`] },
   )();
 }
